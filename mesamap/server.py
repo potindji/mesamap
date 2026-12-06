@@ -1,9 +1,13 @@
 """Tiny dependency-free HTTP server: serves the UI, the graph, and live updates."""
 from __future__ import annotations
 
+import builtins
+import io
 import json
+import keyword
 import threading
 import traceback
+import tokenize
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -13,6 +17,42 @@ from .analyzer import Analyzer
 STATIC = Path(__file__).parent / "static"
 STATIC_FILES = {"index.html": "text/html; charset=utf-8",
                 "layout.js": "application/javascript"}
+BUILTIN_NAMES = frozenset(dir(builtins))
+
+
+def highlight_source(code: str) -> tuple[list[list[dict[str, int | str]]], bool]:
+    lines = code.split("\n")
+    highlights: list[list[dict[str, int | str]]] = [[] for _ in lines]
+    kinds = {
+        tokenize.STRING: "string",
+        tokenize.NUMBER: "number",
+        tokenize.COMMENT: "comment",
+        tokenize.OP: "operator",
+        tokenize.ERRORTOKEN: "error",
+    }
+    for name in ("FSTRING_START", "FSTRING_MIDDLE", "FSTRING_END"):
+        token_type = getattr(tokenize, name, None)
+        if token_type is not None:
+            kinds[token_type] = "string"
+    incomplete = False
+    try:
+        for item in tokenize.generate_tokens(io.StringIO(code).readline):
+            kind = kinds.get(item.type)
+            if item.type == tokenize.NAME:
+                kind = "keyword" if keyword.iskeyword(item.string) else (
+                    "builtin" if item.string in BUILTIN_NAMES else None)
+            if not kind:
+                continue
+            for row in range(item.start[0], item.end[0] + 1):
+                if row < 1 or row > len(lines):
+                    continue
+                start = item.start[1] if row == item.start[0] else 0
+                end = item.end[1] if row == item.end[0] else len(lines[row - 1])
+                if end > start:
+                    highlights[row - 1].append({"start": start, "end": end, "kind": kind})
+    except (tokenize.TokenError, IndentationError):
+        incomplete = True
+    return highlights, incomplete
 
 
 class GraphState:
@@ -61,6 +101,7 @@ def make_handler(analyzer: Analyzer, state: GraphState):
                 src = analyzer.source_of(node_id)
                 if src is None:
                     return self._send(404, b'{"error":"unknown node"}', "application/json")
+                src["highlights"], src["highlight_incomplete"] = highlight_source(src["code"])
                 return self._send(200, json.dumps(src).encode(), "application/json")
             if url.path == "/events":
                 return self._events()
