@@ -12,6 +12,9 @@ license = { text = "MIT" }
 dependencies = []          # standard library only
 keywords = ["mesa", "agent-based-modeling", "uml", "visualization", "static-analysis"]
 
+[dependency-groups]
+dev = ["pytest>=8.0"]
+
 [project.scripts]
 mesamap = "mesamap.cli:main"
 

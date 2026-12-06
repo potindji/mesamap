@@ -6,12 +6,12 @@ Point it at a folder; it parses your code (nothing is executed), opens the diagr
 redraws it whenever you save a file. Standard library only: nothing to install besides the package.
 
 ```
-pip install -e .          # from this folder
-mesamap path/to/your/model
+uv sync                   # from this folder
+uv run mesamap path/to/your/model
 ```
 
-Try it on the bundled demo: `mesamap examples/wolf_sheep`
-(or `python -m mesamap path/to/your/model` if `mesamap` is not on your PATH).
+Try it on the bundled demo: `uv run mesamap examples/wolf_sheep`
+(or `uv run python -m mesamap path/to/your/model`).
 
 ## The diagram
 
@@ -78,4 +78,4 @@ Virtual environments are skipped automatically (by `pyvenv.cfg`/`conda-meta`); u
 * `mesamap/static/index.html`: the SVG renderer, side panel and live updates.
 * `mesamap/server.py`: tiny HTTP server with a file watcher and server-sent events.
 
-Python 3.9+. Tests: `python -m pytest tests` and `node tests/layout.test.js`.
+Python 3.9+. Tests: `uv run pytest tests` and `node tests/layout.test.js`.
