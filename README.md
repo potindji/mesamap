@@ -13,6 +13,38 @@ uv run mesamap path/to/your/model
 Try it on the bundled demo: `uv run mesamap examples/wolf_sheep`
 (or `uv run python -m mesamap path/to/your/model`).
 
+## Local installation and updates
+
+Mesamap is pure Python (Python 3.9+) with no runtime dependencies, so it does not need native compilation.
+
+To run the latest code directly from a synced checkout:
+
+```
+git pull
+uv sync
+uv run mesamap path/to/your/model
+```
+
+To install a `mesamap` command that you can run from anywhere, linked to the checkout:
+
+```
+uv tool install --editable .
+mesamap path/to/your/model
+```
+
+The editable install uses the files in the checkout, so source updates take effect after `git pull`. If your
+shell cannot find `mesamap`, run `uv tool update-shell` and reopen the terminal.
+
+To build and install a standalone wheel instead:
+
+```
+uv build --wheel
+uv tool install --force dist/mesamap-0.3.0-py3-none-any.whl
+```
+
+Install the wheel produced in `dist/` (its versioned filename may change). Rebuild and reinstall it after syncing
+updates; unlike the editable install, the wheel does not track the checkout.
+
 ## Preview
 
 ![mesamap toolbar and Wolf–Sheep class diagram](docs/images/wolf-sheep-toolbar.png)
