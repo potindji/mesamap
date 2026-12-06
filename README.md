@@ -28,12 +28,13 @@ Drawn the way a UML tool draws it:
   A filled diamond marks **composition**.
 * **Right-angle routing** with edges that run between the boxes, not through them.
 * Optional extra relations (off by default): *Creates*, *Calls*, *Accesses* between classes.
-* **Show > Private methods**: also list `_name` and dunder methods other than `__init__`.
+* **Display > Private methods**: also list `_name` and dunder methods other than `__init__`.
 
 ## Navigating
 
 * Scroll to zoom, drag to pan, **Fit** to see everything.
 * **Soft light** switches to a muted, ISE-inspired light palette; turn it off to follow your system appearance. The default light palette uses Inter and a slate-and-blue color scheme. The choice is remembered.
+* The toolbar groups workspace status, search and display filters, and diagram actions. **Refresh** re-syncs the latest server snapshot; source edits continue to update live.
 * **Minimap** shows the current graph and viewport; click or drag in it to navigate, or focus it and use arrow keys. Minimize it with the minus button.
 * Drag the divider beside the details panel to resize it; focus the divider and use arrow keys to adjust it precisely.
 * **Click a class**: neighbours stay, the rest fades; the details panel summarizes fields, methods and relations in
@@ -43,7 +44,7 @@ Drawn the way a UML tool draws it:
 * **Click a method row**: its relations and its source. Click an arrow: the association or call sites behind it.
 * **Source preview** includes Python syntax highlighting and line numbers, with a **Copy source** action.
 * **Double-click** a class to focus on it and its neighbours.
-* **Search** (`/`) matches class, method and field names. The **Relations** menu toggles relationship types; **Show** toggles class roles and private methods.
+* **Search** (`/`) matches class, method and field names. The **Relations** menu toggles relationship types; **Display** toggles class roles and private methods.
 * **Export SVG** saves the current diagram as a standalone figure (for papers or an ODD document).
 * **Live**: save a file and the diagram updates; changed classes flash. A file with a syntax error is reported in
   the footer while the last good version stays on screen.

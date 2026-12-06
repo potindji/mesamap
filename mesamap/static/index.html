@@ -17,7 +17,7 @@
   color-scheme: light dark;
   --bg: #F7F9FC; --bar: #FFFFFF; --panel: #FFFFFF; --surface: #FFFFFF; --stage: #F7F9FC;
   --ink: #263445; --ink2: #3D4B5F; --muted: #718096; --line: #E5EAF0;
-  --accent: #356AE6; --warn: #B3261E; --ok: #238255;
+  --accent: #2563EB; --accent-soft: #EEF4FF; --warn: #B3261E; --ok: #238255;
   --agent: #9A5B12; --model: #3457B4; --other: #526274; --ext: #8291A2;
   --c-con: #FFF8D6; --s-con: #92751A; --c-abs: #E8EDF2; --s-abs: #718096; --c-ext: #F1F4F7; --s-ext: #93A0AF;
   --m-pub: #A94391; --m-priv: #A96C17;
@@ -31,7 +31,7 @@
   :root {
     --bg: #0B1319; --bar: #111C23; --panel: #121E26; --surface: #172630; --stage: #0E171D;
     --ink: #DDE7EC; --ink2: #B6C4CC; --muted: #8DA0AC; --line: #263641;
-    --accent: #5AA2FF; --warn: #FF8A80; --ok: #5FD08E;
+    --accent: #5AA2FF; --accent-soft: #1D2E4B; --warn: #FF8A80; --ok: #5FD08E;
     --agent: #E3A33C; --model: #7C9CFF; --other: #8DA0AC; --ext: #6E808C;
     --c-con: #3A3621; --s-con: #CBB254; --c-abs: #27342F; --s-abs: #85978F; --c-ext: #17252D; --s-ext: #6E808C;
     --m-pub: #F06EDC; --m-priv: #F0B54A;
@@ -44,7 +44,7 @@
   color-scheme: light;
   --bg: #E8E8E8; --bar: #F2F2F2; --panel: #F7F7F7; --surface: #FCFCFC; --stage: #F4F4F4;
   --ink: #1F1F1F; --ink2: #3F3F3F; --muted: #606060; --line: #C8C8C8;
-  --accent: #0066CC; --warn: #A12622; --ok: #267A3E;
+  --accent: #0066CC; --accent-soft: #DFEBF8; --warn: #A12622; --ok: #267A3E;
   --agent: #A05A00; --model: #164E9A; --other: #525C64; --ext: #7A858C;
   --c-con: #F3EDC8; --s-con: #82763C; --c-abs: #DDE1DF; --s-abs: #58635D; --c-ext: #E8EBED; --s-ext: #7F8A90;
   --m-pub: #7A3E78; --m-priv: #A66A00;
@@ -58,12 +58,57 @@ body { display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); 
 button, input { font: inherit; color: inherit; }
 button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-body > header { background: var(--bar); border-bottom: 1px solid var(--line); padding: 8px 14px; display: grid; gap: 8px; }
-.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.brand { font-weight: 650; font-size: 15px; letter-spacing: .2px; margin-right: 4px; }
-.brand small { font-weight: 400; color: var(--muted); margin-left: 8px; font-family: var(--mono); font-size: 12px; }
-.spacer { flex: 1; }
-input[type=search] { width: 260px; max-width: 100%; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+body > header { background: transparent; border: 0; padding: 12px 16px 10px; }
+.app-toolbar { display: grid; gap: 11px; padding: 11px 14px; background: var(--bar); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 1px 3px rgba(38,52,69,.04); }
+.toolbar-top, .workspace-info, .toolbar-top-actions, .toolbar-main, .toolbar-controls, .toolbar-actions { display: flex; align-items: center; }
+.toolbar-top { justify-content: space-between; gap: 16px; min-height: 34px; }
+.workspace-info { min-width: 0; gap: 10px; }
+.brand-mark { width: 32px; height: 32px; display: grid; place-items: center; flex: 0 0 auto; border-radius: 9px; background: var(--accent-soft); color: var(--accent); }
+.brand-mark svg { width: 19px; height: 19px; }
+.workspace-copy { min-width: 0; display: grid; gap: 3px; }
+.workspace-kicker { color: var(--muted); font-size: 9px; font-weight: 700; letter-spacing: .09em; line-height: 1; text-transform: uppercase; }
+.workspace-title { display: flex; align-items: baseline; gap: 7px; min-width: 0; white-space: nowrap; }
+.brand { color: var(--ink); font-size: 15px; font-weight: 650; letter-spacing: -.15px; }
+.workspace-separator { color: var(--line); }
+.workspace-name { overflow: hidden; color: var(--ink2); font-size: 12px; font-weight: 500; text-overflow: ellipsis; }
+.toolbar-top-actions { gap: 8px; }
+.connection-status { display: inline-flex; align-items: center; gap: 7px; padding: 4px 9px; border: 1px solid var(--line); border-radius: 999px; background: var(--bg); color: var(--ink2); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.connection-status .dot { width: 7px; height: 7px; margin: 0; }
+.toolbar-main { flex-wrap: wrap; gap: 10px; }
+.toolbar-controls { flex: 1 1 570px; min-width: 0; gap: 8px; }
+.toolbar-search { display: flex; align-items: center; gap: 8px; flex: 1 1 230px; min-width: 180px; height: 44px; padding: 0 12px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--muted); transition: border-color .16s ease, box-shadow .16s ease; }
+.toolbar-search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.toolbar-search svg { width: 16px; height: 16px; flex: 0 0 auto; }
+.toolbar-search input[type=search] { width: 100%; min-width: 0; max-width: none; padding: 0; border: 0; outline: 0; background: transparent; color: var(--ink); font-size: 12px; }
+.toolbar-search input[type=search]:focus-visible { outline: 0; }
+.toolbar-search input::placeholder { color: var(--muted); opacity: 1; }
+.filter-menu.control-menu { position: relative; flex: 1 1 174px; min-width: 155px; }
+.filter-menu > summary { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 5px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); color: var(--ink); cursor: pointer; list-style: none; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+.filter-menu > summary::-webkit-details-marker { display: none; }
+.filter-menu > summary:hover { background: var(--bg); border-color: var(--muted); }
+.filter-menu > summary::after { content: ""; width: 6px; height: 6px; flex: 0 0 auto; margin: -3px 2px 0 auto; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform .16s ease; }
+.filter-menu[open] > summary { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.filter-menu[open] > summary::after { transform: rotate(225deg); margin-top: 3px; }
+.control-icon { width: 17px; height: 17px; flex: 0 0 auto; color: var(--muted); }
+.filter-menu[open] .control-icon { color: var(--accent); }
+.control-copy { display: grid; gap: 2px; min-width: 0; }
+.control-title { font-size: 12px; font-weight: 600; line-height: 1.15; }
+.control-description { overflow: hidden; color: var(--muted); font-size: 10px; font-weight: 400; line-height: 1.2; text-overflow: ellipsis; white-space: nowrap; }
+.toolbar-actions { flex: 0 0 auto; gap: 6px; margin-left: auto; }
+.toolbar-actions .btn, .toolbar-theme { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 38px; padding: 0 11px; border-radius: 8px; font-size: 12px; font-weight: 550; white-space: nowrap; transition: background .16s ease, border-color .16s ease, color .16s ease; }
+.toolbar-actions .btn svg, .toolbar-theme svg { width: 15px; height: 15px; flex: 0 0 auto; }
+.toolbar-actions .btn:hover, .toolbar-theme:hover { background: var(--bg); border-color: var(--muted); }
+.toolbar-actions .btn:disabled { cursor: progress; opacity: .6; }
+.toolbar-actions .btn:disabled:hover { border-color: var(--line); background: var(--surface); }
+.toolbar-actions .btn.refreshing svg { animation: spin .8s linear infinite; }
+.toolbar-actions #export { border-color: var(--accent); background: var(--accent); color: #FFFFFF; }
+.toolbar-actions #export:hover { border-color: #1D4ED8; background: #1D4ED8; }
+.toolbar-theme { border: 1px solid var(--line); background: var(--bar); cursor: pointer; color: var(--ink2); }
+.toolbar-theme[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.toolbar-state { display: flex; align-items: center; gap: 6px; }
+.toolbar-state #focus-pill, .toolbar-state #hidden-pill { margin-left: 0; }
+.toolbar-updated { color: var(--muted); font-size: 11px; white-space: nowrap; }
+.toolbar-updated::before { content: "\00b7"; margin: 0 7px; color: var(--line); }
 .btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
 .btn:hover { border-color: var(--muted); }
 .group-label { color: var(--muted); font-size: 12px; margin-right: 2px; }
@@ -73,11 +118,7 @@ input[type=search] { width: 260px; max-width: 100%; padding: 5px 10px; border-ra
 .chip .sw.dash { border-top-style: dashed; } .chip .sw.dot { border-top-style: dotted; }
 .chip .box { width: 10px; height: 10px; border-radius: 2px; border: 2px solid var(--c); }
 .filter-menu { position: relative; }
-.filter-menu > summary { list-style: none; cursor: pointer; }
-.filter-menu > summary::-webkit-details-marker { display: none; }
-.filter-menu > summary::after { content: "\25BE"; margin-left: 8px; font-size: 10px; }
-.filter-menu[open] > summary::after { content: "\25B4"; }
-.filter-options { position: absolute; z-index: 20; top: calc(100% + 5px); left: 0; display: grid; gap: 4px; width: max-content; min-width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.filter-options { position: absolute; z-index: 20; top: calc(100% + 6px); left: 0; display: grid; gap: 4px; width: max-content; min-width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 8px 24px rgba(38,52,69,.14); }
 .filter-option-list { display: grid; gap: 4px; }
 .filter-options .chip { width: 100%; justify-content: flex-start; border-radius: 6px; white-space: nowrap; }
 #focus-pill, #hidden-pill { display: none; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--accent); color: #fff; }
@@ -197,45 +238,90 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
 .err { color: var(--warn); font-family: var(--mono); }
 
 @media (max-width: 860px) {
+  body > header { padding: 8px 10px; }
+  .app-toolbar { padding: 10px; gap: 10px; }
+  .toolbar-top { gap: 8px; }
+  .toolbar-top-actions { gap: 6px; }
+  .toolbar-main { align-items: stretch; gap: 8px; }
+  .toolbar-controls { flex-basis: 100%; flex-wrap: wrap; }
+  .toolbar-search { flex-basis: 100%; min-width: 0; }
+  .filter-menu.control-menu { flex-basis: calc(50% - 4px); min-width: 145px; }
+  .toolbar-actions { width: 100%; justify-content: flex-end; margin-left: 0; padding-top: 8px; border-top: 1px solid var(--line); }
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 10px minmax(180px, var(--panel-height, 42vh)); }
   #minimap { right: 8px; bottom: 8px; width: 160px; height: 112px; }
   #splitter { cursor: row-resize; }
   #splitter::before { inset: 4px 0; }
   body.resizing, body.resizing * { cursor: row-resize !important; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
-  input[type=search] { width: 100%; }
 }
 @keyframes flash { 0%, 60% { stroke: var(--accent); stroke-width: 4px; } 100% { } }
+@keyframes spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 <style id="svgcss"></style>
 </head>
 <body>
 <header>
-  <div class="row">
-    <span class="brand">mesamap<small id="root"></small></span>
-    <input id="q" type="search" placeholder="Search classes, methods, fields  ( / )" aria-label="Search the diagram" autocomplete="off">
-    <span class="spacer"></span>
-    <button class="btn" id="theme-toggle" type="button" aria-pressed="false"
-            title="Toggle the muted light theme; off follows your system appearance">Soft light</button>
-    <button class="btn" id="fit" title="Fit the whole diagram in view">Fit</button>
-    <button class="btn" id="export" title="Download the diagram as an SVG figure">Export SVG</button>
-  </div>
-  <div class="row" id="filters" role="group" aria-label="Filters">
-    <details class="filter-menu">
-      <summary class="btn">Relations</summary>
-      <div class="filter-options" id="rel-chips" role="group" aria-label="Relation options"></div>
-    </details>
-    <details class="filter-menu">
-      <summary class="btn">Show</summary>
-      <div class="filter-options" role="group" aria-label="Display options">
-        <div class="filter-option-list" id="role-chips"></div>
-        <button class="chip" id="priv-chip" aria-pressed="false" style="--c:var(--muted)" title="Also list private methods (_name) and dunder methods other than __init__"><span class="box"></span>Private methods</button>
+  <div class="app-toolbar">
+    <div class="toolbar-top">
+      <div class="workspace-info">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="2.2"/><circle cx="18" cy="7" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="m8 6.4 7.8.9M7.3 8l3.7 7.9m5.7-7.1-3.6 7.4"/></svg>
+        </span>
+        <div class="workspace-copy">
+          <span class="workspace-kicker">Workspace</span>
+          <span class="workspace-title"><span class="brand">mesamap</span><span class="workspace-separator">/</span><span class="workspace-name" id="root">Connecting…</span></span>
+        </div>
       </div>
-    </details>
-    <span class="spacer"></span>
-    <span id="focus-pill"><span id="focus-text"></span><button id="unfocus">Show all</button></span>
-    <span id="hidden-pill"><span id="hidden-text"></span><button id="restore-hidden">Restore</button></span>
+      <div class="toolbar-top-actions">
+        <span class="connection-status" title="Live updates arrive when you save a source file"><span class="dot" id="dot"></span><span id="status" aria-live="polite">Connecting</span></span>
+        <button class="toolbar-theme" id="theme-toggle" type="button" aria-pressed="false"
+                title="Toggle Soft light; off follows your system appearance">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+          <span>Soft light</span>
+        </button>
+      </div>
+    </div>
+    <div class="toolbar-main">
+      <div class="toolbar-controls" id="filters" role="group" aria-label="Search and diagram filters">
+        <label class="toolbar-search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 4.5 4.5"/></svg>
+          <input id="q" type="search" placeholder="Search classes, methods, fields" aria-label="Search the diagram" autocomplete="off">
+        </label>
+        <details class="filter-menu control-menu">
+          <summary>
+            <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16M7 12h10m-7 7h4"/></svg>
+            <span class="control-copy"><span class="control-title">Relations</span><span class="control-description">Choose link types</span></span>
+          </summary>
+          <div class="filter-options" id="rel-chips" role="group" aria-label="Relation options"></div>
+        </details>
+        <details class="filter-menu control-menu">
+          <summary>
+            <svg class="control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><circle cx="9" cy="6" r="1.8" fill="var(--bar)"/><circle cx="15" cy="12" r="1.8" fill="var(--bar)"/><circle cx="8" cy="18" r="1.8" fill="var(--bar)"/></svg>
+            <span class="control-copy"><span class="control-title">Display</span><span class="control-description">Roles and members</span></span>
+          </summary>
+          <div class="filter-options" role="group" aria-label="Display options">
+            <div class="filter-option-list" id="role-chips"></div>
+            <button class="chip" id="priv-chip" aria-pressed="false" style="--c:var(--muted)" title="Also list private methods (_name) and dunder methods other than __init__"><span class="box"></span>Private methods</button>
+          </div>
+        </details>
+      </div>
+      <div class="toolbar-actions" role="group" aria-label="Diagram actions">
+        <button class="btn" id="refresh" type="button" title="Refresh the diagram from the latest server snapshot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5M4.8 9A7.5 7.5 0 0 1 18 6l2 2M4 17v-5h5m10.2 3A7.5 7.5 0 0 1 6 18l-2-2"/></svg><span>Refresh</span>
+        </button>
+        <button class="btn" id="fit" type="button" title="Fit the whole diagram in view">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m13-5h3a2 2 0 0 1 2 2v3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg><span>Fit</span>
+        </button>
+        <button class="btn" id="export" type="button" title="Download the diagram as an SVG figure">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 17v3h16v-3"/></svg><span>Export SVG</span>
+        </button>
+      </div>
+      <div class="toolbar-state">
+        <span id="focus-pill"><span id="focus-text"></span><button id="unfocus" type="button">Show all</button></span>
+        <span id="hidden-pill"><span id="hidden-text"></span><button id="restore-hidden" type="button">Restore</button></span>
+      </div>
+    </div>
   </div>
 </header>
 <main>
@@ -260,8 +346,8 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
   <aside id="panel" aria-live="polite"></aside>
 </main>
 <footer>
-  <span><span class="dot" id="dot"></span><span id="status">Connecting</span></span>
   <span id="stats"></span>
+  <time class="toolbar-updated" id="updated" title="Time of the latest graph update"></time>
   <span id="errors" class="err"></span>
 </footer>
 
@@ -959,8 +1045,31 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     (payload.changed || []).forEach(id => { const el = svg.querySelector(`.cls[data-id="${CSS.escape(id)}"]`); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); } });
     const s = g.stats, nAssoc = (g.assocs || []).length;
     $('#stats').textContent = `${s.files} files \u00b7 ${s.classes} classes \u00b7 ${s.methods} methods \u00b7 ${nAssoc} associations \u00b7 ${s.relations} class relations` + (s.inferred ? ` (${s.inferred} inferred)` : '');
+    const updatedAt = new Date();
+    $('#updated').dateTime = updatedAt.toISOString();
+    $('#updated').textContent = `Updated ${new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' }).format(updatedAt)}`;
     $('#errors').textContent = g.errors.length ? 'Cannot parse: ' + g.errors.join('; ') + ' (showing the last good version)' : '';
     if (sel) { const exists = MEM.owner[sel] || EDGE_LOOKUP.has(sel); if (!exists) { sel = null; renderHint(); } else if ((payload.changed || []).includes(MEM.owner[sel] || sel)) showPanel(sel); }
+  }
+
+  async function refreshGraph() {
+    const button = $('#refresh');
+    button.disabled = true;
+    button.classList.add('refreshing');
+    button.setAttribute('aria-busy', 'true');
+    try {
+      const response = await fetch('/graph.json', { cache: 'no-store' });
+      if (!response.ok) throw new Error(`Server returned ${response.status}`);
+      applyGraph({ graph: await response.json(), changed: [] });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error('Could not refresh the diagram.', error);
+      $('#errors').textContent = `Refresh failed: ${message}`;
+    } finally {
+      button.disabled = false;
+      button.classList.remove('refreshing');
+      button.removeAttribute('aria-busy');
+    }
   }
 
   // ---------------- wiring ----------------
@@ -1002,6 +1111,7 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
   themeToggle.addEventListener('click', () => {
     setSoftLight(themeToggle.getAttribute('aria-pressed') !== 'true', true);
   });
+  $('#refresh').addEventListener('click', refreshGraph);
   $('#fit').onclick = fit; $('#export').onclick = exportSvg; $('#unfocus').onclick = unfocus;
   const splitter = $('#splitter'), main = $('main');
   const mobileLayout = matchMedia('(max-width: 860px)');
@@ -1079,8 +1189,8 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
 
   const es = new EventSource('/events');
   es.addEventListener('graph', ev => { try { applyGraph(JSON.parse(ev.data)); } catch (err) { console.error(err); } });
-  es.onopen = () => { $('#dot').className = 'dot live'; $('#status').textContent = 'Live. Updates when you save a file'; };
-  es.onerror = () => { $('#dot').className = 'dot down'; $('#status').textContent = 'Server not reachable, retrying'; };
+  es.onopen = () => { $('#dot').className = 'dot live'; $('#status').textContent = 'Live'; };
+  es.onerror = () => { $('#dot').className = 'dot down'; $('#status').textContent = 'Reconnecting'; };
 })();
 </script>
 </body>
