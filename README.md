@@ -33,10 +33,13 @@ Drawn the way a UML tool draws it:
 ## Navigating
 
 * Scroll to zoom, drag to pan, **Fit** to see everything.
+* **Soft light** switches to a muted, ISE-inspired light palette; turn it off to follow your system appearance. The choice is remembered.
+* **Minimap** shows the current graph and viewport; click or drag in it to navigate, or focus it and use arrow keys. Minimize it with the minus button.
 * Drag the divider beside the details panel to resize it; focus the divider and use arrow keys to adjust it precisely.
 * **Click a class**: neighbours stay, the rest fades; the details panel summarizes fields, methods and relations in
   collapsible sections. Methods are open by default; their source loads on demand. Relation sections show call sites,
-  while method and field usage sections show what each member calls, creates, reads or writes.
+  while method and field usage sections show what each member calls, creates, reads or writes. Quick actions can focus
+  the class, show its neighbours, hide it, copy its name, or open its source. Restore hidden classes from the toolbar.
 * **Click a method row**: its relations and its source. Click an arrow: the association or call sites behind it.
 * **Source preview** includes Python syntax highlighting and line numbers, with a **Copy source** action.
 * **Double-click** a class to focus on it and its neighbours.
