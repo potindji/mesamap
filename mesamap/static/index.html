@@ -33,6 +33,18 @@
     --syntax-number: #F1BD76; --syntax-builtin: #80CFFF; --syntax-operator: #FFA88B; --syntax-error: #FF8A80;
   }
 }
+:root[data-theme="soft-light"] {
+  color-scheme: light;
+  --bg: #E8E8E8; --bar: #F2F2F2; --panel: #F7F7F7; --surface: #FCFCFC; --stage: #F4F4F4;
+  --ink: #1F1F1F; --ink2: #3F3F3F; --muted: #606060; --line: #C8C8C8;
+  --accent: #0066CC; --warn: #A12622; --ok: #267A3E;
+  --agent: #A05A00; --model: #164E9A; --other: #525C64; --ext: #7A858C;
+  --c-con: #F3EDC8; --s-con: #82763C; --c-abs: #DDE1DF; --s-abs: #58635D; --c-ext: #E8EBED; --s-ext: #7F8A90;
+  --m-pub: #7A3E78; --m-priv: #A66A00;
+  --e-ink: #343A40; --e-blue: #1769AA; --e-instantiates: #7851A9; --e-calls: #286F86; --e-accesses: #A23D4A;
+  --syntax-keyword: #0000FF; --syntax-string: #A31515; --syntax-comment: #008000;
+  --syntax-number: #098658; --syntax-builtin: #795E26; --syntax-operator: #404040; --syntax-error: #C00000;
+}
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 body { display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); color: var(--ink); font: 13px/1.45 var(--sans); }
@@ -69,6 +81,16 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 10px minmax(260px, v
 #svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
 #svg.panning { cursor: grabbing; }
 #empty { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); text-align: center; padding: 30px; pointer-events: none; }
+#minimap { position: absolute; z-index: 4; right: 14px; bottom: 14px; width: 210px; height: 145px; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 3px 14px rgba(0,0,0,.2); }
+#minimap[hidden] { display: none; }
+#minimap-label { position: absolute; z-index: 1; top: 5px; left: 8px; color: var(--muted); font-size: 10px; font-weight: 600; pointer-events: none; }
+#mini-svg { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
+#mini-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.mini-edge { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .35; vector-effect: non-scaling-stroke; }
+.mini-node { stroke: var(--ink); stroke-width: 1; opacity: .9; vector-effect: non-scaling-stroke; }
+.mini-node.agent { fill: var(--agent); } .mini-node.model { fill: var(--model); }
+.mini-node.other { fill: var(--other); } .mini-node.external { fill: var(--ext); }
+#mini-viewport { fill: var(--accent); fill-opacity: .12; stroke: var(--accent); stroke-width: 2; vector-effect: non-scaling-stroke; pointer-events: none; }
 #splitter { position: relative; cursor: col-resize; touch-action: none; outline: none; }
 #splitter::before { content: ""; position: absolute; inset: 0 4px; background: var(--line); }
 #splitter:hover::before, #splitter:focus-visible::before { background: var(--accent); }
@@ -160,6 +182,7 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
 
 @media (max-width: 860px) {
   main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 10px minmax(180px, var(--panel-height, 42vh)); }
+  #minimap { right: 8px; bottom: 8px; width: 160px; height: 112px; }
   #splitter { cursor: row-resize; }
   #splitter::before { inset: 4px 0; }
   body.resizing, body.resizing * { cursor: row-resize !important; }
@@ -177,6 +200,8 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     <span class="brand">mesamap<small id="root"></small></span>
     <input id="q" type="search" placeholder="Search classes, methods, fields  ( / )" aria-label="Search the diagram" autocomplete="off">
     <span class="spacer"></span>
+    <button class="btn" id="theme-toggle" type="button" aria-pressed="false"
+            title="Toggle the muted light theme; off follows your system appearance">Soft light</button>
     <button class="btn" id="fit" title="Fit the whole diagram in view">Fit</button>
     <button class="btn" id="export" title="Download the diagram as an SVG figure">Export SVG</button>
   </div>
@@ -203,6 +228,14 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
       <g id="vp"><g id="g-edges"></g><g id="g-nodes"></g><g id="g-labels"></g></g>
     </svg>
     <div id="empty"><div><strong>Nothing to draw.</strong><br>No Python classes found, or every class is filtered out.</div></div>
+    <div id="minimap" hidden>
+      <span id="minimap-label">Overview</span>
+      <svg id="mini-svg" role="img" aria-label="Graph overview; click or drag to pan the diagram" tabindex="0" preserveAspectRatio="xMidYMid meet">
+        <g id="mini-edges"></g>
+        <g id="mini-nodes"></g>
+        <rect id="mini-viewport"></rect>
+      </svg>
+    </div>
   </div>
   <div id="splitter" role="separator" aria-label="Resize class details panel" aria-controls="panel"
        aria-orientation="vertical" aria-valuemin="260" aria-valuenow="390" tabindex="0"></div>
@@ -796,6 +829,26 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
   $('#q').addEventListener('keydown', e => {
     if (e.key === 'Enter' && matchSet) { const first = [...matchSet].find(id => LAY && LAY.nodes[id]); if (first) select(first, true); }
     if (e.key === 'Escape') { e.target.value = ''; applySearch(); e.target.blur(); }
+  });
+  const themeToggle = $('#theme-toggle'), themeKey = 'mesamap-theme';
+  function setSoftLight(enabled, persist = false) {
+    if (enabled) document.documentElement.dataset.theme = 'soft-light';
+    else delete document.documentElement.dataset.theme;
+    themeToggle.setAttribute('aria-pressed', String(enabled));
+    themeToggle.title = enabled
+      ? 'Use your system appearance'
+      : 'Use the muted light theme';
+    if (persist) {
+      try { localStorage.setItem(themeKey, enabled ? 'soft-light' : 'system'); }
+      catch (error) { console.warn('Could not save the theme preference.', error); }
+    }
+  }
+  let useSoftLight = false;
+  try { useSoftLight = localStorage.getItem(themeKey) === 'soft-light'; }
+  catch (error) { console.warn('Could not read the theme preference.', error); }
+  setSoftLight(useSoftLight);
+  themeToggle.addEventListener('click', () => {
+    setSoftLight(themeToggle.getAttribute('aria-pressed') !== 'true', true);
   });
   $('#fit').onclick = fit; $('#export').onclick = exportSvg; $('#unfocus').onclick = unfocus;
   const splitter = $('#splitter'), main = $('main');
