@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mesamap</title>
+<link rel="icon" href="data:,">
+<style>
+:root {
+  color-scheme: light dark;
+  --bg: #E7ECEE; --bar: #F5F7F8; --panel: #FBFCFC; --surface: #FFFFFF; --stage: #FFFFFF;
+  --ink: #14212A; --ink2: #374852; --muted: #5A6B76; --line: #C7D1D7;
+  --accent: #0F6FD6; --warn: #B3261E; --ok: #1E8A4F;
+  --agent: #B4690E; --model: #2447B8; --other: #566873; --ext: #8393A0;
+  --c-con: #FFFBCF; --s-con: #7B6B1E; --c-abs: #D8DEDB; --s-abs: #4E5B56; --c-ext: #EEF1F3; --s-ext: #7F8E99;
+  --m-pub: #C21F9A; --m-priv: #D58A1A;
+  --e-ink: #17222A; --e-blue: #1B73D1; --e-instantiates: #7A4FB5; --e-calls: #2B7FA3; --e-accesses: #B0455B;
+  --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
+  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0B1319; --bar: #111C23; --panel: #121E26; --surface: #172630; --stage: #0E171D;
+    --ink: #DDE7EC; --ink2: #B6C4CC; --muted: #8DA0AC; --line: #263641;
+    --accent: #5AA2FF; --warn: #FF8A80; --ok: #5FD08E;
+    --agent: #E3A33C; --model: #7C9CFF; --other: #8DA0AC; --ext: #6E808C;
+    --c-con: #3A3621; --s-con: #CBB254; --c-abs: #27342F; --s-abs: #85978F; --c-ext: #17252D; --s-ext: #6E808C;
+    --m-pub: #F06EDC; --m-priv: #F0B54A;
+    --e-ink: #D6E1E7; --e-blue: #6AB0FF; --e-instantiates: #B592F0; --e-calls: #6CB8DA; --e-accesses: #E58AA0;
+  }
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template-rows: auto 1fr auto; background: var(--bg); color: var(--ink); font: 13px/1.45 var(--sans); }
+button, input { font: inherit; color: inherit; }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+body > header { background: var(--bar); border-bottom: 1px solid var(--line); padding: 8px 14px; display: grid; gap: 8px; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.brand { font-weight: 650; font-size: 15px; letter-spacing: .2px; margin-right: 4px; }
+.brand small { font-weight: 400; color: var(--muted); margin-left: 8px; font-family: var(--mono); font-size: 12px; }
+.spacer { flex: 1; }
+input[type=search] { width: 260px; max-width: 100%; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); }
+.btn { padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line); background: var(--surface); cursor: pointer; }
+.btn:hover { border-color: var(--muted); }
+.group-label { color: var(--muted); font-size: 12px; margin-right: 2px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; padding: 3px 10px 3px 8px; border-radius: 999px; border: 1px solid var(--line); background: transparent; cursor: pointer; color: var(--muted); }
+.chip[aria-pressed=true] { background: var(--surface); color: var(--ink); border-color: var(--muted); }
+.chip .sw { width: 18px; height: 0; border-top: 2px solid var(--c); }
+.chip .sw.dash { border-top-style: dashed; } .chip .sw.dot { border-top-style: dotted; }
+.chip .box { width: 10px; height: 10px; border-radius: 2px; border: 2px solid var(--c); }
+.divider { width: 1px; align-self: stretch; background: var(--line); margin: 0 6px; }
+#focus-pill { display: none; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--accent); color: #fff; }
+#focus-pill button { background: rgba(255,255,255,.22); border: 0; border-radius: 999px; color: #fff; padding: 2px 10px; cursor: pointer; }
+
+main { display: grid; grid-template-columns: 1fr 390px; min-height: 0; }
+#stage { min-width: 0; min-height: 0; position: relative; background: var(--stage); overflow: hidden; }
+#svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
+#svg.panning { cursor: grabbing; }
+#empty { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); text-align: center; padding: 30px; pointer-events: none; }
+aside { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 16px 18px 40px; }
+aside h2 { margin: 0; font-size: 19px; line-height: 1.2; word-break: break-word; }
+aside h3 { margin: 20px 0 6px; font-size: 12.5px; font-weight: 650; color: var(--muted); display: flex; gap: 6px; align-items: baseline; }
+aside h3 .n { font-weight: 400; }
+aside h4 { margin: 12px 0 4px; font-size: 13px; font-weight: 600; }
+.hint p { color: var(--muted); margin: 8px 0; max-width: 34em; }
+.hint h2 { font-size: 16px; }
+.ph { margin-bottom: 4px; }
+.badge { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 11.5px; border: 1px solid var(--c, var(--line)); color: var(--c, var(--muted)); margin-left: 8px; vertical-align: 2px; font-weight: 500; }
+.pt { display: flex; align-items: baseline; flex-wrap: wrap; }
+.loc { font-family: var(--mono); font-size: 12px; color: var(--accent); text-decoration: none; display: inline-block; margin-top: 4px; }
+.loc:hover { text-decoration: underline; }
+.doc { margin: 10px 0 0; color: var(--ink2); }
+ul.plain { list-style: none; margin: 0; padding: 0; }
+ul.plain > li { padding: 2px 0; }
+.lnk { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font-weight: 550; }
+.lnk:hover { text-decoration: underline; }
+.muted { color: var(--muted); }
+table.f { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 12px; }
+table.f td { padding: 2px 0; vertical-align: top; }
+table.f td:first-child { padding-right: 12px; white-space: nowrap; }
+table.f .t { color: var(--muted); word-break: break-word; }
+details.m { border-top: 1px solid var(--line); }
+details.m:last-of-type { border-bottom: 1px solid var(--line); }
+details.m > summary { cursor: pointer; padding: 5px 0; font-family: var(--mono); font-size: 12px; word-break: break-word; list-style: none; }
+details.m > summary::-webkit-details-marker { display: none; }
+details.m > summary::before { content: "+"; display: inline-block; width: 1.2em; color: var(--muted); }
+details.m[open] > summary::before { content: "\2212"; }
+.entry { color: var(--agent); font-weight: 600; }
+.rel { margin: 0 0 2px; }
+.rel details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-left: 2px; display: inline; }
+.rel ul { margin: 4px 0 6px 14px; padding: 0; list-style: none; font-family: var(--mono); font-size: 12px; }
+.rel li { padding: 1px 0; }
+.count { color: var(--muted); font-size: 12px; margin-left: 6px; }
+.inf { color: var(--warn); font-size: 11.5px; margin-left: 6px; border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
+.code { margin: 6px 0 10px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: auto; font: 12px/1.5 var(--mono); max-height: 420px; white-space: pre; }
+.code .ln { display: inline-block; width: 3.4em; color: var(--muted); user-select: none; text-align: right; padding-right: 1em; }
+.srcmeta { font-size: 12px; color: var(--muted); }
+
+footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--muted); margin-right: 6px; }
+.dot.live { background: var(--ok); } .dot.down { background: var(--warn); }
+.err { color: var(--warn); font-family: var(--mono); }
+
+@media (max-width: 860px) {
+  main { grid-template-columns: 1fr; grid-template-rows: 1fr 42vh; }
+  aside { border-left: 0; border-top: 1px solid var(--line); }
+  input[type=search] { width: 100%; }
+}
+@keyframes flash { 0%, 60% { stroke: var(--accent); stroke-width: 4px; } 100% { } }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+</style>
+<style id="svgcss"></style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <span class="brand">mesamap<small id="root"></small></span>
+    <input id="q" type="search" placeholder="Search classes, methods, fields  ( / )" aria-label="Search the diagram" autocomplete="off">
+    <span class="spacer"></span>
+    <button class="btn" id="fit" title="Fit the whole diagram in view">Fit</button>
+    <button class="btn" id="export" title="Download the diagram as an SVG figure">Export SVG</button>
+  </div>
+  <div class="row" id="filters" role="group" aria-label="Filters">
+    <span class="group-label">Relations</span>
+    <span class="row" id="rel-chips"></span>
+    <span class="divider"></span>
+    <span class="group-label">Show</span>
+    <span class="row" id="role-chips"></span>
+    <span class="divider"></span>
+    <button class="chip" id="priv-chip" aria-pressed="false" style="--c:var(--muted)" title="Also list private methods (_name) and dunder methods other than __init__"><span class="box"></span>Private methods</button>
+    <span class="spacer"></span>
+    <span id="focus-pill"><span id="focus-text"></span><button id="unfocus">Show all</button></span>
+  </div>
+</header>
+<main>
+  <div id="stage">
+    <svg id="svg" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="UML class diagram">
+      <defs id="defs"></defs>
+      <g id="vp"><g id="g-edges"></g><g id="g-nodes"></g><g id="g-labels"></g></g>
+    </svg>
+    <div id="empty"><div><strong>Nothing to draw.</strong><br>No Python classes found, or every class is filtered out.</div></div>
+  </div>
+  <aside id="panel" aria-live="polite"></aside>
+</main>
+<footer>
+  <span><span class="dot" id="dot"></span><span id="status">Connecting</span></span>
+  <span id="stats"></span>
+  <span id="errors" class="err"></span>
+</footer>
+
+<script src="/static/layout.js"></script>
+<script>
+(function () {
+  'use strict';
+  const $ = (s, el = document) => el.querySelector(s);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const r1 = n => Math.round(n * 10) / 10;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------------- configuration ----------------
+  const RELS = [
+    { id: 'inherits', label: 'Inherits', on: true, c: 'e-ink', tip: 'Class extends class. Hollow triangle; all subclasses of one parent share a line.' },
+    { id: 'assoc', label: 'Associations', on: true, c: 'e-ink', tip: 'A field whose type is another class, with role name and multiplicity. Diamond = composition (inferred). Blue = inferred.' },
+    { id: 'instantiates', label: 'Creates', on: false, c: 'e-instantiates', dash: 'dash', tip: 'Code that builds instances of a class (dashed)' },
+    { id: 'calls', label: 'Calls', on: false, c: 'e-calls', tip: 'Method or function calls between classes' },
+    { id: 'accesses', label: 'Accesses', on: false, c: 'e-accesses', dash: 'dot', tip: 'Reads or writes of another class\u2019s fields' },
+  ];
+  const ROLES = [{ id: 'agent', label: 'Agents' }, { id: 'model', label: 'Model' }, { id: 'other', label: 'Other classes' }, { id: 'external', label: 'Mesa classes' }];
+  const BADGE = { agent: 'agent', model: 'model', other: 'class', function: 'function', external: 'external' };
+  const relOn = Object.fromEntries(RELS.map(r => [r.id, r.on]));
+  const roleOn = Object.fromEntries(ROLES.map(r => [r.id, true]));
+  const ROW_H = 17, MAXROWS = 14, MAX_ROW_CHARS = 70;
+
+  // the diagram's own styling (shared with the SVG export)
+  const SVG_CSS = `
+#svg text { font-family: var(--sans); fill: var(--ink); }
+#svg .bx { fill: var(--c-con); stroke: var(--s-con); stroke-width: 1.2px; }
+#svg .abs .bx { fill: var(--c-abs); stroke: var(--s-abs); }
+#svg .ext .bx { fill: var(--c-ext); stroke: var(--s-ext); stroke-dasharray: 5 3; }
+#svg .sep { stroke: var(--s-con); stroke-width: 1px; }
+#svg .abs .sep { stroke: var(--s-abs); } #svg .ext .sep { stroke: var(--s-ext); }
+#svg .nm { font-size: 13px; font-weight: 600; } #svg .abs .nm { font-style: italic; }
+#svg .st { font-size: 10.5px; fill: var(--muted); }
+#svg .rw { font-size: 11.5px; } #svg .rw.abs { font-style: italic; } #svg .rw.stat { text-decoration: underline; } #svg .rw.more { fill: var(--muted); }
+#svg .ic { fill: var(--m-pub); } #svg .ic.priv { fill: var(--m-priv); }
+#svg .rowbg { fill: transparent; }
+#svg .stripe.agent { fill: var(--agent); } #svg .stripe.model { fill: var(--model); }
+#svg .ln { fill: none; stroke-width: 1.3px; stroke-linejoin: miter; }
+#svg .glow { fill: none; stroke: var(--accent); stroke-width: 7px; opacity: 0; }
+#svg .hit { fill: none; stroke: transparent; stroke-width: 12px; pointer-events: stroke; }
+#svg .lbl { font-size: 11px; paint-order: stroke; stroke: var(--stage); stroke-width: 3px; stroke-linejoin: round; }
+#svg .lbl.mult { fill: var(--ink2); }
+`;
+  const SVG_CSS_PAGE = `
+#svg .cls { cursor: pointer; } #svg .edge { cursor: pointer; } #svg .mrow { cursor: pointer; }
+#svg .mrow:hover .rowbg { fill: rgba(120,120,120,.18); } #svg .mrow.rsel .rowbg { fill: rgba(15,111,214,.22); }
+#svg .cls.sel .bx { stroke: var(--accent); stroke-width: 2.8px; }
+#svg .cls.match .bx { stroke: var(--accent); stroke-width: 2.4px; }
+#svg .cls.flash .bx { animation: flash 2.4s ease-out; }
+#svg .cls.dim, #svg .edge.dim, #svg .elbl.dim { opacity: .2; }
+#svg .edge.hl .glow { opacity: .28; } #svg .edge:hover .glow { opacity: .18; }
+#svg.far .mrow { display: none; }
+`;
+  $('#svgcss').textContent = SVG_CSS + SVG_CSS_PAGE;
+
+  // ---------------- state ----------------
+  let G = null, NODES = new Map(), GE = [], ASSOCS = [], EDGE_LOOKUP = new Map();
+  let MEM = { label: {}, owner: {}, out: {}, inn: {}, member: {} };
+  let META = { root: '', editor: 'vscode' };
+  let MODELS = new Map(), LAY = null, VEDGES = [], EV = new Map();
+  let view = { x: 0, y: 0, k: 1 }, sel = null, focusSet = null, matchSet = null, showPrivate = false;
+  let lastPayload = null;
+
+  // ---------------- measuring ----------------
+  const cvs = document.createElement('canvas').getContext('2d');
+  const tw = (text, font) => { cvs.font = font; return cvs.measureText(text).width; };
+  const SANS = () => css('--sans') || 'sans-serif';
+  const umlSig = m => {
+    const s = m.sig.replace(/(\w)\s*:\s*/g, '$1 : ').replace(/\s*->\s*/, ' : ');
+    return s.length > MAX_ROW_CHARS ? s.slice(0, MAX_ROW_CHARS - 1) + '\u2026' : s;
+  };
+  function boxModel(d) {
+    const ext = d.kind === 'external';
+    const stereo = ext ? '\u00abmesa\u00bb' : d.role === 'agent' ? '\u00abagent\u00bb' : d.role === 'model' ? '\u00abmodel\u00bb' : '';
+    const title = ext ? d.full : d.label;
+    let ms = ext ? [] : d.methods.filter(m => showPrivate || !m.name.startsWith('_') || m.name === '__init__');
+    const more = Math.max(0, ms.length - MAXROWS); ms = ms.slice(0, MAXROWS);
+    const rows = ms.map(m => ({ id: m.id, text: umlSig(m), priv: m.name.startsWith('_'),
+      abs: m.decorators.some(x => x.includes('abstractmethod')), stat: m.decorators.some(x => x.includes('staticmethod')) }));
+    if (more) rows.push({ more: true, text: `\u2026 ${more} more` });
+    const fN = `600 13px ${SANS()}`, fS = `10.5px ${SANS()}`, fR = `11.5px ${SANS()}`;
+    const w = Math.ceil(Math.max(96, tw(title, fN) + 30, stereo ? tw(stereo, fS) + 30 : 0, ...rows.map(r => tw(r.text, fR) + 34)));
+    const nameH = stereo ? 40 : 26;
+    return { title, stereo, rows, w, nameH, h: nameH + (rows.length ? rows.length * ROW_H + 8 : 12), abstract: !!d.abstract };
+  }
+
+  // ---------------- data ----------------
+  function ingest(g) {
+    G = g; META.root = g.root; META.editor = g.editor || 'vscode';
+    NODES = new Map(g.nodes.map(n => [n.data.id, n.data]));
+    GE = g.edges.map(e => e.data); ASSOCS = g.assocs || [];
+    EDGE_LOOKUP = new Map();
+    GE.forEach(e => EDGE_LOOKUP.set(e.id, { rel: e.kind, data: e }));
+    ASSOCS.forEach(a => EDGE_LOOKUP.set(a.id, { rel: 'assoc', data: a }));
+    const label = {}, owner = {}, out = {}, inn = {}, member = {};
+    g.nodes.forEach(n => {
+      const d = n.data; label[d.id] = d.kind === 'external' ? d.full : d.label; owner[d.id] = d.id;
+      if (d.kind === 'class') {
+        d.methods.forEach(m => { label[m.id] = d.label + '.' + m.name; owner[m.id] = d.id; member[m.id] = { kind: 'method', cls: d, m }; });
+        d.fields.forEach(f => { label[f.id] = d.label + '.' + f.name; owner[f.id] = d.id; member[f.id] = { kind: 'field', cls: d, f }; });
+      }
+    });
+    const push = (m, k, v) => (m[k] = m[k] || []).push(v);
+    const add = (kind, s) => { if (s.sid) { const r = { kind, s }; push(out, s.sid, r); push(inn, s.tid, r); } };
+    GE.forEach(e => e.sites.forEach(s => add(e.kind, s)));
+    (g.intra || []).forEach(s => add(s.kind, s));
+    MEM = { label, owner, out, inn, member };
+  }
+
+  function buildVisible(ignoreFocus) {
+    let ids = [];
+    NODES.forEach(d => {
+      if (d.kind !== 'class' && d.kind !== 'external') return;
+      const rk = d.kind === 'external' ? 'external' : (d.role || 'other');
+      if (!roleOn[rk]) return;
+      if (!ignoreFocus && focusSet && !focusSet.has(d.id)) return;
+      ids.push(d.id);
+    });
+    const set = new Set(ids), edges = [];
+    GE.forEach(e => {
+      if (!relOn[e.kind] || !set.has(e.source) || !set.has(e.target)) return;
+      if (e.kind === 'has' || e.kind === 'uses') return;
+      edges.push({ id: e.id, rel: e.kind, kind: e.kind === 'inherits' ? 'inherits' : 'dep', source: e.source, target: e.target, data: e });
+    });
+    if (relOn.assoc) ASSOCS.forEach(a => { if (set.has(a.src) && set.has(a.tgt)) edges.push({ id: a.id, rel: 'assoc', kind: 'assoc', source: a.src, target: a.tgt, data: a }); });
+    const used = new Set(); edges.forEach(e => { used.add(e.source); used.add(e.target); });
+    ids = ids.filter(id => NODES.get(id).kind !== 'external' || used.has(id));
+    const label = id => String(NODES.get(id).label).toLowerCase();
+    ids.sort((a, b) => (NODES.get(a).kind === 'external') - (NODES.get(b).kind === 'external') || (label(a) < label(b) ? -1 : 1));
+    return { ids, edges };
+  }
+
+  // ---------------- drawing ----------------
+  function markerDefs() {
+    const arrow = c => `<marker id="arr-${c}" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1.5 L11 6 L1 10.5" style="fill:none;stroke:var(--e-${c});stroke-width:1.3"/></marker>`;
+    const tri = c => `<marker id="tri-${c}" viewBox="0 0 14 14" refX="13" refY="7" markerWidth="14" markerHeight="14" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 L13 7 L1 13 Z" style="fill:var(--stage);stroke:var(--e-${c});stroke-width:1.3"/></marker>`;
+    const dia = c => `<marker id="dia-${c}" viewBox="0 0 16 12" refX="15" refY="6" markerWidth="16" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 6 L8 1.5 L15 6 L8 10.5 Z" style="fill:var(--e-${c});stroke:var(--e-${c});stroke-width:1"/></marker>`;
+    return ['ink', 'blue'].map(c => arrow(c) + tri(c) + dia(c)).join('') + ['instantiates', 'calls', 'accesses'].map(arrow).join('');
+  }
+  $('#defs').innerHTML = markerDefs();
+
+  function boxSvg(id) {
+    const b = LAY.nodes[id], m = MODELS.get(id), d = NODES.get(id);
+    const kind = d.kind === 'external' ? 'ext' : m.abstract ? 'abs' : 'con';
+    let s = `<g class="cls ${kind}" data-id="${esc(id)}" transform="translate(${r1(b.x)} ${r1(b.y)})"><rect class="bx" width="${b.w}" height="${b.h}"/>`;
+    if (d.role === 'agent' || d.role === 'model') s += `<rect class="stripe ${d.role}" width="5" height="${m.nameH}"/>`;
+    let ty = m.stereo ? 15 : 18;
+    if (m.stereo) { s += `<text class="st" x="${b.w / 2}" y="${ty}" text-anchor="middle">${esc(m.stereo)}</text>`; ty += 16; }
+    s += `<text class="nm" x="${b.w / 2}" y="${ty}" text-anchor="middle">${esc(m.title)}</text>`;
+    s += `<line class="sep" x1="0" y1="${m.nameH}" x2="${b.w}" y2="${m.nameH}"/>`;
+    m.rows.forEach((r, i) => {
+      const y = m.nameH + 5 + i * ROW_H;
+      if (r.more) { s += `<text class="rw more" x="10" y="${y + 12}">${esc(r.text)}</text>`; return; }
+      s += `<g class="mrow" data-m="${esc(r.id)}"><rect class="rowbg" x="1" y="${y}" width="${b.w - 2}" height="${ROW_H}"/>`
+        + `<rect class="ic ${r.priv ? 'priv' : ''}" x="9" y="${y + 5}" width="7" height="7"/>`
+        + `<text class="rw ${r.abs ? 'abs' : ''} ${r.stat ? 'stat' : ''}" x="22" y="${y + 12}">${esc(r.text)}</text></g>`;
+    });
+    return s + '</g>';
+  }
+
+  function edgeSvg(e, pts) {
+    const a = e.data, inferred = (a.conf || a.confidence) === 'inferred';
+    const col = (e.rel === 'inherits' || e.rel === 'assoc') ? (inferred ? 'blue' : 'ink') : e.rel;
+    let attrs = '';
+    if (e.rel === 'inherits') attrs = `marker-end="url(#tri-${col})"`;
+    else if (e.rel === 'assoc') attrs = `marker-end="url(#arr-${col})"` + (a.comp ? ` marker-start="url(#dia-${col})"` : '');
+    else attrs = `marker-end="url(#arr-${col})"`;
+    const dash = e.rel === 'instantiates' ? 'stroke-dasharray="6 4"' : e.rel === 'accesses' ? 'stroke-dasharray="2 3"' : '';
+    const path = 'M' + pts.map(p => `${r1(p.x)} ${r1(p.y)}`).join('L');
+    const tip = e.rel === 'assoc' ? `${MEM.label[a.src]}.${a.role} : ${MEM.label[a.tgt]} [${a.mult}]${a.comp ? ' (composition, inferred)' : ''}`
+      : `${MEM.label[e.source]} ${e.rel} ${MEM.label[e.target]}`;
+    return `<g class="edge ${e.rel}" data-eid="${esc(e.id)}"><path class="glow" d="${path}"/><path class="ln" d="${path}" style="stroke:var(--e-${col})" ${dash} ${attrs}/><path class="hit" d="${path}"/><title>${esc(tip)}</title></g>`;
+  }
+
+  // Role name + multiplicity sit beside the arrow end. Labels that would collide on one box side stack upwards.
+  function placeLabel(e, pts) {
+    const a = e.data, t = pts[pts.length - 1], p = pts[pts.length - 2];
+    const dx = Math.sign(t.x - p.x), dy = Math.sign(t.y - p.y), f = `11px ${SANS()}`;
+    const w = Math.max(tw('+' + a.role, f), tw(a.mult, f));
+    let x, yr, ym, anchor = 'start', dir;
+    if (e.source === e.target) { x = p.x + 7; yr = p.y - 9; ym = p.y + 4; dir = 'self'; }
+    else if (dy > 0) { x = t.x + 5; yr = t.y - 19; ym = t.y - 7; dir = 'down'; }
+    else if (dy < 0) { x = t.x + 5; yr = t.y + 17; ym = t.y + 29; dir = 'up'; }
+    else if (dx > 0) { x = t.x - 6; anchor = 'end'; yr = t.y - 18; ym = t.y - 6; dir = 'right'; }
+    else { x = t.x + 6; yr = t.y - 18; ym = t.y - 6; dir = 'left'; }
+    return { e, a, x, yr, ym, anchor, dir, w, key: e.target + '|' + dir, lvl: 0 };
+  }
+  function labelsSvg() {
+    const labs = VEDGES.filter(e => e.rel === 'assoc').map(e => placeLabel(e, LAY.edges[e.id].points));
+    const groups = new Map();
+    labs.forEach(l => { if (l.dir !== 'self') (groups.get(l.key) || groups.set(l.key, []).get(l.key)).push(l); });
+    groups.forEach(list => {
+      const x0 = l => l.anchor === 'end' ? l.x - l.w : l.x;
+      list.sort((p, q) => x0(p) - x0(q));
+      const ends = [];
+      list.forEach(l => {
+        let k = ends.findIndex(end => end + 6 <= x0(l));
+        if (k < 0) { k = ends.length; ends.push(0); }
+        ends[k] = x0(l) + l.w; l.lvl = k;
+      });
+    });
+    return labs.map(l => {
+      const sh = (l.dir === 'up' ? 1 : -1) * 26 * l.lvl;
+      return `<g class="elbl" data-eid="${esc(l.e.id)}"><text class="lbl" x="${r1(l.x)}" y="${r1(l.yr + sh)}" text-anchor="${l.anchor}">+${esc(l.a.role)}</text>`
+        + `<text class="lbl mult" x="${r1(l.x)}" y="${r1(l.ym + sh)}" text-anchor="${l.anchor}">${esc(l.a.mult)}</text></g>`;
+    }).join('');
+  }
+
+  function render(opts) {
+    opts = opts || {};
+    if (!G) return;
+    const vis = buildVisible(false);
+    MODELS = new Map(vis.ids.map(id => [id, boxModel(NODES.get(id))]));
+    LAY = window.mesaLayout({
+      nodes: vis.ids.map(id => ({ id, w: MODELS.get(id).w, h: MODELS.get(id).h })),
+      edges: vis.edges.map(e => ({ id: e.id, kind: e.kind, source: e.source, target: e.target })),
+    });
+    VEDGES = vis.edges; EV = new Map(VEDGES.map(e => [e.id, e]));
+    $('#g-nodes').innerHTML = vis.ids.map(boxSvg).join('');
+    $('#g-edges').innerHTML = VEDGES.map(e => edgeSvg(e, LAY.edges[e.id].points)).join('');
+    $('#g-labels').innerHTML = labelsSvg();
+    $('#empty').style.display = vis.ids.length ? 'none' : 'grid';
+    applyHighlights();
+    if (opts.fit) fit();
+  }
+
+  // ---------------- pan and zoom ----------------
+  const svg = $('#svg');
+  function applyView() {
+    $('#vp').setAttribute('transform', `translate(${r1(view.x)} ${r1(view.y)}) scale(${view.k})`);
+    svg.classList.toggle('far', view.k < 0.42);
+  }
+  function fit() {
+    if (!LAY || !LAY.width) return;
+    const W = svg.clientWidth, H = svg.clientHeight, k = Math.min(1.15, (W - 70) / LAY.width, (H - 70) / LAY.height);
+    view = { k, x: (W - LAY.width * k) / 2, y: Math.max(35, (H - LAY.height * k) / 2) };
+    applyView();
+  }
+  function centerOn(id) {
+    const b = LAY && LAY.nodes[id]; if (!b) return;
+    view.x = svg.clientWidth / 2 - (b.x + b.w / 2) * view.k; view.y = svg.clientHeight / 2 - (b.y + b.h / 2) * view.k; applyView();
+  }
+  svg.addEventListener('wheel', e => {
+    e.preventDefault();
+    const rect = svg.getBoundingClientRect(), px = e.clientX - rect.left, py = e.clientY - rect.top;
+    const k = Math.max(0.05, Math.min(3, view.k * Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0016))));
+    view.x = px - (px - view.x) * (k / view.k); view.y = py - (py - view.y) * (k / view.k); view.k = k; applyView();
+  }, { passive: false });
+  let drag = null, moved = false;
+  svg.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y }; moved = false;
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!moved && Math.hypot(dx, dy) < 4) return;
+    if (!moved) { moved = true; svg.classList.add('panning'); svg.setPointerCapture(e.pointerId); }
+    view.x = drag.vx + dx; view.y = drag.vy + dy; applyView();
+  });
+  const endDrag = () => { drag = null; svg.classList.remove('panning'); };
+  svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+  svg.addEventListener('click', e => {
+    if (moved) { moved = false; return; }
+    const row = e.target.closest('.mrow'), box = e.target.closest('.cls'), edge = e.target.closest('.edge');
+    if (row) select(row.dataset.m); else if (box) select(box.dataset.id); else if (edge) select(edge.dataset.eid); else clearSelection();
+  });
+  svg.addEventListener('dblclick', e => { const box = e.target.closest('.cls'); if (box) focusOn(box.dataset.id); });
+
+  // ---------------- selection, search, focus ----------------
+  function applyHighlights() {
+    let selClass = null, selEdge = null;
+    if (sel) { if (EV.has(sel)) selEdge = sel; else if (EDGE_LOOKUP.has(sel)) selEdge = null; else selClass = MEM.owner[sel] || sel; }
+    const near = new Set();
+    if (selClass) { near.add(selClass); VEDGES.forEach(e => { if (e.source === selClass) near.add(e.target); if (e.target === selClass) near.add(e.source); }); }
+    if (selEdge) { const e = EV.get(selEdge); near.add(e.source); near.add(e.target); }
+    const active = !!(selClass || selEdge);
+    svg.querySelectorAll('.cls').forEach(el => {
+      const id = el.dataset.id;
+      el.classList.toggle('sel', id === selClass);
+      el.classList.toggle('match', !!matchSet && matchSet.has(id));
+      el.classList.toggle('dim', active ? !near.has(id) : (!!matchSet && !matchSet.has(id)));
+    });
+    svg.querySelectorAll('.mrow').forEach(el => el.classList.toggle('rsel', el.dataset.m === sel));
+    const touches = (id) => { const e = EV.get(id); return selClass ? (e.source === selClass || e.target === selClass) : id === selEdge; };
+    svg.querySelectorAll('.edge').forEach(el => { const hl = active && touches(el.dataset.eid); el.classList.toggle('hl', hl); el.classList.toggle('dim', active && !hl); });
+    svg.querySelectorAll('.elbl').forEach(el => el.classList.toggle('dim', active && !touches(el.dataset.eid)));
+  }
+  function select(id, center) {
+    sel = id; applyHighlights(); showPanel(id);
+    const owner = MEM.owner[id] || id;
+    if (center && LAY && LAY.nodes[owner]) { view.k = Math.max(view.k, 0.8); centerOn(owner); }
+  }
+  function clearSelection() { sel = null; applyHighlights(); renderHint(); }
+  function applySearch() {
+    const q = $('#q').value.trim().toLowerCase();
+    if (!q) matchSet = null;
+    else {
+      matchSet = new Set();
+      NODES.forEach(d => {
+        if (d.kind !== 'class' && d.kind !== 'external') return;
+        const hay = [d.label, d.full || ''].concat((d.methods || []).map(m => m.name), (d.fields || []).map(f => f.name)).join(' ').toLowerCase();
+        if (hay.includes(q)) matchSet.add(d.id);
+      });
+    }
+    applyHighlights();
+  }
+  function focusOn(id) {
+    const all = buildVisible(true), adj = new Map();
+    all.edges.forEach(e => { (adj.get(e.source) || adj.set(e.source, []).get(e.source)).push(e.target); (adj.get(e.target) || adj.set(e.target, []).get(e.target)).push(e.source); });
+    let frontier = [id]; const seen = new Set([id]);
+    for (let i = 0; i < 2; i++) { const next = []; frontier.forEach(f => (adj.get(f) || []).forEach(o => { if (!seen.has(o)) { seen.add(o); next.push(o); } })); frontier = next; }
+    focusSet = seen; render({ fit: true });
+    $('#focus-text').textContent = `Focused on ${MEM.label[id]}, 2 hops`; $('#focus-pill').style.display = 'inline-flex';
+  }
+  function unfocus() { if (!focusSet) return; focusSet = null; $('#focus-pill').style.display = 'none'; render({ fit: true }); }
+  function go(id) {
+    const owner = MEM.owner[id] || id;
+    if (LAY && LAY.nodes[owner]) select(id, true); else { sel = null; applyHighlights(); showPanel(id); }
+  }
+
+  // ---------------- side panel ----------------
+  const editorHref = (file, line) => {
+    const r = (META.root || '').replace(/\\/g, '/'), full = (r.startsWith('/') ? r : '/' + r) + '/' + file;
+    return `${META.editor}://file${full}:${line || 1}`;
+  };
+  const locLink = (file, line) => `<a class="loc" href="${esc(editorHref(file, line))}" title="Open in editor">${esc(file)}:${line}</a>`;
+  const section = (title, n, body) => `<h3>${esc(title)}${n != null ? `<span class="n">${n}</span>` : ''}</h3>${body}`;
+  const REL_OUT = { inherits: 'Inherits from', instantiates: 'Creates', calls: 'Calls', accesses: 'Reads or writes', has: 'Holds', uses: 'Mentions in type hints' };
+  const REL_IN = { inherits: 'Inherited by', instantiates: 'Created by', calls: 'Called by', accesses: 'Accessed by', has: 'Held by', uses: 'Mentioned in type hints of' };
+  const MREL_OUT = { calls: 'Calls', instantiates: 'Creates', accesses: 'Reads or writes', has: 'Holds', uses: 'Mentions in type hints' };
+  const MREL_IN = { calls: 'Called by', instantiates: 'Created by', accesses: 'Read or written by', has: 'Held by', uses: 'Mentioned in type hints of' };
+  const mono = t => `<p style="font-family:var(--mono);font-size:12px;margin:0">${t}</p>`;
+
+  function sitesHtml(e) {
+    return '<ul>' + e.sites.map(s => `<li>${esc(s.frm)} \u2192 ${esc(s.to)}${s.write ? ' (write)' : ''} <a class="loc" style="margin:0" href="${esc(editorHref(s.file, s.line))}" title="Open in editor">line ${s.line}</a>${s.conf === 'inferred' ? ' <span class="inf">inferred</span>' : ''}</li>`).join('') + '</ul>';
+  }
+  function relationsHtml(id) {
+    let html = '';
+    for (const [dir, labels] of [['out', REL_OUT], ['in', REL_IN]]) {
+      for (const k of Object.keys(labels)) {
+        const edges = GE.filter(e => e.kind === k && (dir === 'out' ? e.source === id : e.target === id));
+        if (!edges.length) continue;
+        html += `<h4>${labels[k]}</h4><ul class="plain">` + edges.map(d => {
+          const o = dir === 'out' ? d.target : d.source;
+          return `<li class="rel"><button class="lnk" data-sel="${esc(o)}">${esc(MEM.label[o] || o)}</button><span class="count">${d.weight > 1 ? '\u00d7' + d.weight : ''}</span>${d.confidence === 'inferred' ? '<span class="inf">inferred</span>' : ''}<details><summary>where</summary>${sitesHtml(d)}</details></li>`;
+        }).join('') + '</ul>';
+      }
+    }
+    return html || '<p class="muted">No relations found for this node.</p>';
+  }
+  function assocHtml(id) {
+    const row = (a, other, text) => `<li class="rel"><button class="lnk" data-sel="${esc(other)}">${esc(text)}</button><span class="count">${esc(a.mult)}${a.comp ? ', composition' : ''}</span>${a.conf === 'inferred' || a.comp ? '<span class="inf">inferred</span>' : ''} <a class="loc" style="margin:0" href="${esc(editorHref(a.file, a.line))}">line ${a.line}</a></li>`;
+    const out = ASSOCS.filter(a => a.src === id).map(a => row(a, a.tgt, `+${a.role} : ${MEM.label[a.tgt]}`));
+    const inn = ASSOCS.filter(a => a.tgt === id && a.src !== id).map(a => row(a, a.src, `${MEM.label[a.src]}.${a.role}`));
+    return (out.length ? `<h4>Has</h4><ul class="plain">${out.join('')}</ul>` : '') + (inn.length ? `<h4>Held by</h4><ul class="plain">${inn.join('')}</ul>` : '');
+  }
+  function memberRelHtml(id) {
+    let html = '';
+    for (const [dir, labels, list] of [['out', MREL_OUT, MEM.out[id] || []], ['in', MREL_IN, MEM.inn[id] || []]]) {
+      for (const kind of Object.keys(labels)) {
+        const items = list.filter(r => r.kind === kind); if (!items.length) continue;
+        const by = new Map();
+        items.forEach(r => { const o = dir === 'out' ? r.s.tid : r.s.sid; if (!by.has(o)) by.set(o, []); by.get(o).push(r.s); });
+        html += `<h4>${labels[kind]}</h4><ul class="plain">` + [...by].map(([o, sites]) =>
+          `<li class="rel"><button class="lnk" data-sel="${esc(o)}">${esc(MEM.label[o] || o)}</button><span class="count">${sites.length > 1 ? '\u00d7' + sites.length : ''}</span>${sites.every(x => x.conf === 'inferred') ? '<span class="inf">inferred</span>' : ''}<details><summary>where</summary>${sitesHtml({ sites })}</details></li>`).join('') + '</ul>';
+      }
+    }
+    return html;
+  }
+  function renderHint() {
+    $('#panel').innerHTML = `<div class="hint"><h2>Select something</h2>
+      <p>Click a class for its fields, methods, associations and source. Click a method row for what it calls, creates and touches. Double-click a class to focus on its neighbours.</p>
+      <p>Boxes list methods only; fields live in the panel and show up as <em>associations</em> when their type is another class: role name and multiplicity at the arrow end, a diamond for composition. Blue lines and tags mark relations found by a heuristic, such as <code>self.model</code> pointing at the only Model class, or a diamond guessed from \u201ccreated in <code>__init__</code>\u201d.</p>
+      <p>Scroll to zoom, drag to pan, <code>/</code> to search. The diagram updates when you save a file. <em>Export SVG</em> saves a figure.</p></div>`;
+  }
+  function showPanel(id) {
+    if (!id) return renderHint();
+    const el = EDGE_LOOKUP.get(id);
+    if (el) return edgePanel(id, el);
+    if (MEM.member[id]) return memberPanel(MEM.member[id]);
+    const d = NODES.get(id); if (!d) return renderHint();
+    if (d.kind === 'package' || d.kind === 'module') return groupPanel(d);
+    classPanel(d);
+  }
+  function edgePanel(id, el) {
+    const d = el.data, P = $('#panel');
+    if (el.rel === 'assoc') {
+      P.innerHTML = `<div class="ph"><h2>${esc(MEM.label[d.src])}.${esc(d.role)}</h2><p class="doc">Association to <button class="lnk" data-sel="${esc(d.tgt)}">${esc(MEM.label[d.tgt])}</button>, multiplicity ${esc(d.mult)}${d.comp ? '; <strong>composition</strong> <span class="inf">inferred</span> (created in the owner\u2019s constructor)' : ''}${d.conf === 'inferred' ? ' <span class="inf">inferred</span>' : ''}</p>${locLink(d.file, d.line)}</div>`;
+      return;
+    }
+    P.innerHTML = `<div class="ph"><h2>${esc(MEM.label[d.source])} to ${esc(MEM.label[d.target])}</h2><p class="doc">${esc(REL_OUT[d.kind])}, ${d.weight} place${d.weight > 1 ? 's' : ''}${d.confidence === 'inferred' ? ' <span class="inf">inferred</span>' : ''}</p></div><div class="rel">${sitesHtml(d)}</div>`;
+  }
+  function memberPanel(m) {
+    const cls = m.cls, isM = m.kind === 'method', it = isM ? m.m : m.f, id = it.id;
+    let h = `<div class="ph"><div class="pt"><h2>${esc(cls.label)}.${esc(it.name)}</h2><span class="badge">${m.kind}</span></div>${locLink(cls.file, it.line)}</div>`;
+    h += `<p class="doc">Member of <button class="lnk" data-sel="${esc(cls.id)}">${esc(cls.label)}</button></p>`;
+    if (isM) { h += section('Signature', null, mono(esc('def ' + it.sig))); if (it.doc) h += `<p class="doc">${esc(it.doc)}</p>`; }
+    else h += section('Field', null, mono(esc(it.name) + (it.type ? ': ' + esc(it.type) : '')) + `<p class="muted">Defined ${it.via === 'class' ? 'in the class body' : 'in ' + esc(it.via) + '()'}</p>`);
+    h += section('Relations', null, memberRelHtml(id) || '<p class="muted">No relations found for this member.</p>');
+    if (isM) h += section('Source', null, `<details class="m" data-src="${esc(id)}"><summary>${it.end_line - it.line + 1} lines</summary><div class="srcbox"></div></details>`);
+    $('#panel').innerHTML = h;
+  }
+  function groupPanel(d) {
+    const kids = []; NODES.forEach(n => { let p = n.parent; while (p) { if (p === d.id) { kids.push(n); break; } p = (NODES.get(p) || {}).parent; } });
+    const items = kids.filter(n => ['class', 'function'].includes(n.kind));
+    $('#panel').innerHTML = `<div class="ph"><h2>${esc(d.label)}</h2><p class="doc">${d.kind === 'module' ? 'Module' : 'Package'}</p>${d.file ? locLink(d.file, 1) : ''}</div>` +
+      section('Contains', items.length, '<ul class="plain">' + items.map(k => `<li><button class="lnk" data-sel="${esc(k.id)}">${esc(k.label)}</button> <span class="muted">${esc(BADGE[k.role] || k.kind)}</span></li>`).join('') + '</ul>');
+  }
+  function classPanel(d) {
+    const rk = d.kind === 'external' ? 'external' : (d.role || 'other'), col = `var(--${rk === 'external' ? 'ext' : rk})`;
+    let h = `<div class="ph"><div class="pt"><h2>${esc(d.kind === 'external' ? d.full : d.label)}</h2><span class="badge" style="--c:${col}">${d.abstract ? 'abstract ' : ''}${BADGE[rk]}</span></div>`;
+    if (d.file) h += locLink(d.file, d.line);
+    h += '</div>';
+    if (d.kind === 'external') { $('#panel').innerHTML = h + '<p class="doc">Class from the framework. Your code inherits from it or builds it.</p>' + assocHtml(d.id) + relationsHtml(d.id); return; }
+    if (d.doc) h += `<p class="doc">${esc(d.doc)}</p>`;
+    if (d.kind === 'function') h += section('Signature', null, mono(esc('def ' + d.sig)));
+    if (d.bases && d.bases.length) h += section('Inherits from', d.bases.length, '<ul class="plain">' + d.bases.map(b => b.target ? `<li><button class="lnk" data-sel="${esc(b.target)}">${esc(b.label)}</button></li>` : `<li class="muted">${esc(b.label)}</li>`).join('') + '</ul>');
+    if (d.fields && d.fields.length) h += section('Fields', d.fields.length, '<table class="f">' + d.fields.map(f => `<tr><td>${esc(f.name)}</td><td class="t">${f.type ? esc(f.type) : ''}</td></tr>`).join('') + '</table>');
+    const as = assocHtml(d.id); if (as) h += section('Associations', null, as);
+    if (d.methods && d.methods.length) h += section('Methods', d.methods.length, d.methods.map(m => `<details class="m" data-src="${esc(m.id)}"><summary>${m.entry ? '<span class="entry">\u25B8</span> ' : ''}${esc(m.sig)}</summary>${m.doc ? `<div class="srcmeta">${esc(m.doc)}</div>` : ''}<div class="srcbox"></div></details>`).join(''));
+    const mrel = (d.methods || []).map(m => ({ t: m.sig, html: memberRelHtml(m.id) })).filter(x => x.html);
+    if (mrel.length) h += section('Method relations', mrel.length, mrel.map(x => `<details class="m"><summary>${esc(x.t)}</summary><div class="rel">${x.html}</div></details>`).join(''));
+    const frel = (d.fields || []).map(f => ({ t: f.name + (f.type ? ': ' + f.type : ''), html: memberRelHtml(f.id) })).filter(x => x.html);
+    if (frel.length) h += section('Field usage', frel.length, frel.map(x => `<details class="m"><summary>${esc(x.t)}</summary><div class="rel">${x.html}</div></details>`).join(''));
+    h += section('Relations', null, relationsHtml(d.id));
+    h += section('Source', null, `<details class="m" data-src="${esc(d.id)}"><summary>${d.end_line - d.line + 1} lines</summary><div class="srcbox"></div></details>`);
+    $('#panel').innerHTML = h;
+  }
+  $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) go(b.dataset.sel); });
+  $('#panel').addEventListener('toggle', async e => {
+    const det = e.target; if (!det.open || !det.dataset || !det.dataset.src || det.dataset.loaded) return;
+    det.dataset.loaded = '1'; const box = $('.srcbox', det);
+    try {
+      const r = await fetch('/api/source?id=' + encodeURIComponent(det.dataset.src)); if (!r.ok) throw new Error(r.status);
+      const s = await r.json(), lines = s.code.split('\n');
+      box.innerHTML = `<div class="srcmeta">${locLink(s.file, s.start)}</div><pre class="code">` + lines.map((l, i) => `<span class="ln">${s.start + i}</span>${esc(l)}`).join('\n') + '</pre>';
+    } catch (err) { box.innerHTML = '<p class="muted">Source is not available.</p>'; }
+  }, true);
+
+  // ---------------- export ----------------
+  function exportSvg() {
+    if (!LAY) return;
+    const pad = 30, W = Math.ceil(LAY.width + 2 * pad), H = Math.ceil(LAY.height + 2 * pad);
+    const clone = $('#vp').cloneNode(true);
+    clone.removeAttribute('transform');
+    clone.querySelectorAll('.hit, .glow').forEach(n => n.remove());
+    clone.querySelectorAll('.dim, .sel, .hl, .match, .flash, .rsel').forEach(n => n.classList.remove('dim', 'sel', 'hl', 'match', 'flash', 'rsel'));
+    let out = `<svg xmlns="http://www.w3.org/2000/svg" id="svg" width="${W}" height="${H}" viewBox="${-pad} ${-pad} ${W} ${H}"><style>${SVG_CSS}</style><defs>${markerDefs()}</defs><rect x="${-pad}" y="${-pad}" width="${W}" height="${H}" style="fill:var(--stage)"/>${clone.innerHTML}</svg>`;
+    out = out.replace(/var\(--([\w-]+)\)/g, (m, n) => css('--' + n) || m);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([out], { type: 'image/svg+xml' }));
+    a.download = 'mesamap-uml.svg'; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  }
+
+  // ---------------- live updates ----------------
+  function applyGraph(payload) {
+    lastPayload = payload;
+    const first = !LAY, g = payload.graph;
+    ingest(g);
+    $('#root').textContent = g.root.split('/').filter(Boolean).pop() || g.root;
+    document.title = 'mesamap \u2013 ' + $('#root').textContent;
+    if (focusSet) { focusSet = new Set([...focusSet].filter(id => NODES.has(id))); if (!focusSet.size) { focusSet = null; $('#focus-pill').style.display = 'none'; } }
+    render({ fit: first });
+    (payload.changed || []).forEach(id => { const el = svg.querySelector(`.cls[data-id="${CSS.escape(id)}"]`); if (el) { el.classList.add('flash'); setTimeout(() => el.classList.remove('flash'), 2500); } });
+    const s = g.stats, nAssoc = (g.assocs || []).length;
+    $('#stats').textContent = `${s.files} files \u00b7 ${s.classes} classes \u00b7 ${s.methods} methods \u00b7 ${nAssoc} associations \u00b7 ${s.relations} class relations` + (s.inferred ? ` (${s.inferred} inferred)` : '');
+    $('#errors').textContent = g.errors.length ? 'Cannot parse: ' + g.errors.join('; ') + ' (showing the last good version)' : '';
+    if (sel) { const exists = MEM.owner[sel] || EDGE_LOOKUP.has(sel); if (!exists) { sel = null; renderHint(); } else if ((payload.changed || []).includes(MEM.owner[sel] || sel)) showPanel(sel); }
+  }
+
+  // ---------------- wiring ----------------
+  $('#rel-chips').innerHTML = RELS.map(k => `<button class="chip" data-rel="${k.id}" aria-pressed="${k.on}" title="${esc(k.tip)}" style="--c:var(--${k.c})"><span class="sw ${k.dash || ''}"></span>${k.label}</button>`).join('');
+  $('#role-chips').innerHTML = ROLES.map(r => `<button class="chip" data-role="${r.id}" aria-pressed="true" style="--c:var(--${r.id === 'external' ? 'ext' : r.id})"><span class="box"></span>${r.label}</button>`).join('');
+  $('#filters').addEventListener('click', e => {
+    const c = e.target.closest('.chip'); if (!c) return;
+    const on = c.getAttribute('aria-pressed') !== 'true'; c.setAttribute('aria-pressed', on);
+    if (c.id === 'priv-chip') showPrivate = on; else if (c.dataset.rel) relOn[c.dataset.rel] = on; else roleOn[c.dataset.role] = on;
+    render({ fit: true });
+  });
+  $('#q').addEventListener('input', applySearch);
+  $('#q').addEventListener('keydown', e => {
+    if (e.key === 'Enter' && matchSet) { const first = [...matchSet].find(id => LAY && LAY.nodes[id]); if (first) select(first, true); }
+    if (e.key === 'Escape') { e.target.value = ''; applySearch(); e.target.blur(); }
+  });
+  $('#fit').onclick = fit; $('#export').onclick = exportSvg; $('#unfocus').onclick = unfocus;
+  addEventListener('resize', () => { if (LAY) applyView(); });
+  addEventListener('keydown', e => {
+    if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
+    else if (e.key === 'Escape' && document.activeElement === document.body) { unfocus(); clearSelection(); }
+  });
+  renderHint();
+  window.__mesamap = { get layout() { return LAY; }, get view() { return view; }, select, render, fit, get nodes() { return NODES; } };
+
+  const es = new EventSource('/events');
+  es.addEventListener('graph', ev => { try { applyGraph(JSON.parse(ev.data)); } catch (err) { console.error(err); } });
+  es.onopen = () => { $('#dot').className = 'dot live'; $('#status').textContent = 'Live. Updates when you save a file'; };
+  es.onerror = () => { $('#dot').className = 'dot down'; $('#status').textContent = 'Server not reachable, retrying'; };
+})();
+</script>
+</body>
+</html>

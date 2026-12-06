@@ -1,0 +1,22 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mesamap"
+version = "0.3.0"
+description = "A live, navigable UML-style map of a Mesa agent-based model, generated from source."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+dependencies = []          # standard library only
+keywords = ["mesa", "agent-based-modeling", "uml", "visualization", "static-analysis"]
+
+[project.scripts]
+mesamap = "mesamap.cli:main"
+
+[tool.setuptools]
+packages = ["mesamap"]
+
+[tool.setuptools.package-data]
+mesamap = ["static/*"]

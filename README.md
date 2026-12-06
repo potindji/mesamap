@@ -1,0 +1,81 @@
+# mesamap
+
+A live, navigable **UML class diagram** of your Mesa (or any Python) agent-based model, generated from the source.
+
+Point it at a folder; it parses your code (nothing is executed), opens the diagram in your browser, and
+redraws it whenever you save a file. Standard library only: nothing to install besides the package.
+
+```
+pip install -e .          # from this folder
+mesamap path/to/your/model
+```
+
+Try it on the bundled demo: `mesamap examples/wolf_sheep`
+(or `python -m mesamap path/to/your/model` if `mesamap` is not on your PATH).
+
+## The diagram
+
+Drawn the way a UML tool draws it:
+
+* **Class boxes** with a name compartment and a methods compartment (fields stay out of the boxes; they appear
+  as associations and in the side panel). Concrete classes are yellow, abstract classes (`ABC`,
+  `@abstractmethod`) grey and italic, framework classes (`mesa.Agent`, `mesa.Model`, `mesa.space.MultiGrid`, ...)
+  dashed. Agents and the model carry a stereotype and a coloured edge.
+* **Inheritance on top**: parents above children, hollow triangle, and all subclasses of one parent hang off
+  a single shared line.
+* **Associations** from typed fields, with `+role` name and multiplicity at the arrow end:
+  `sheep: list[Sheep]` gives `+sheep 0..*`, `Optional[X]` gives `0..1`, a plain `X` gives `1`.
+  A filled diamond marks **composition**.
+* **Right-angle routing** with edges that run between the boxes, not through them.
+* Optional extra relations (off by default): *Creates*, *Calls*, *Accesses* between classes.
+* **Private methods** chip: also list `_name` and dunder methods other than `__init__`.
+
+## Navigating
+
+* Scroll to zoom, drag to pan, **Fit** to see everything.
+* **Click a class**: neighbours stay, the rest fades; the panel shows its fields, associations, methods, and for
+  every method and field what it calls, creates, reads or writes ("where" lists each call site with an editor link).
+* **Click a method row**: its relations and its source. Click an arrow: the association or call sites behind it.
+* **Double-click** a class to focus on it and its neighbours.
+* **Search** (`/`) matches class, method and field names. Filters hide agents, the model, other classes or Mesa classes.
+* **Export SVG** saves the current diagram as a standalone figure (for papers or an ODD document).
+* **Live**: save a file and the diagram updates; changed classes flash. A file with a syntax error is reported in
+  the footer while the last good version stays on screen.
+* Locations link to your editor: `--editor vscode|cursor|vscodium|positron`.
+
+## How honest is it?
+
+Nothing is guessed silently. Everything that comes from a heuristic is marked **inferred** (blue lines, tags in the panel):
+
+* `self.model` inside an agent is assumed to be the project's only `Model` class (Mesa sets that attribute for
+  you, so it is not visible in your code). Annotate `model: MyModel` to make it resolved.
+* **Composition** (diamond) is guessed from "the owner creates it in `__init__`" (`self.x = X()`, or a list built
+  from `X(...)`). The code itself never says "composition".
+* Multiplicity of an un-annotated field comes from how it is built (`[X(...) for ...]` is `0..*`).
+
+Limits of static analysis: dynamic Python (`getattr`, monkey-patching, untyped containers such as
+`for a in self.model.agents`) cannot be followed. The more you annotate, the sharper the diagram.
+Module-level functions and modules do not appear on the canvas (they remain reachable from the panel).
+
+## Options
+
+```
+mesamap [PATH] [--port 8765] [--host 127.0.0.1] [--no-browser]
+        [--exclude DIR ...] [--editor vscode] [--export graph.json]
+```
+
+`--export` writes the semantic graph as JSON (nodes, class-level relations with call sites, method-level
+`sid`/`tid` endpoints, relations inside classes under `intra`, associations under `assocs`) and exits.
+Virtual environments are skipped automatically (by `pyvenv.cfg`/`conda-meta`); use `--exclude` for other folders.
+
+## The code
+
+* `mesamap/analyzer.py`: two-pass static analysis. Pass 1 parses each file once (cached by mtime); pass 2 resolves
+  names across files, infers types, associations and relations.
+* `mesamap/static/layout.js`: the layout engine. Layered placement (inheritance decides the layers), crossing
+  reduction, coordinate assignment, orthogonal routing with shared inheritance buses. Pure geometry, no
+  dependencies; tested with `node tests/layout.test.js`.
+* `mesamap/static/index.html`: the SVG renderer, side panel and live updates.
+* `mesamap/server.py`: tiny HTTP server with a file watcher and server-sent events.
+
+Python 3.9+. Tests: `python -m pytest tests` and `node tests/layout.test.js`.
