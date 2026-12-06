@@ -13,6 +13,10 @@ uv run mesamap path/to/your/model
 Try it on the bundled demo: `uv run mesamap examples/wolf_sheep`
 (or `uv run python -m mesamap path/to/your/model`).
 
+## Preview
+
+![mesamap toolbar and Wolf–Sheep class diagram](docs/images/wolf-sheep-toolbar.png)
+
 ## The diagram
 
 Drawn the way a UML tool draws it:
