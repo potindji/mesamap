@@ -28,17 +28,19 @@ Drawn the way a UML tool draws it:
   A filled diamond marks **composition**.
 * **Right-angle routing** with edges that run between the boxes, not through them.
 * Optional extra relations (off by default): *Creates*, *Calls*, *Accesses* between classes.
-* **Private methods** chip: also list `_name` and dunder methods other than `__init__`.
+* **Show > Private methods**: also list `_name` and dunder methods other than `__init__`.
 
 ## Navigating
 
 * Scroll to zoom, drag to pan, **Fit** to see everything.
 * Drag the divider beside the details panel to resize it; focus the divider and use arrow keys to adjust it precisely.
-* **Click a class**: neighbours stay, the rest fades; the panel shows its fields, associations, methods, and for
-  every method and field what it calls, creates, reads or writes ("where" lists each call site with an editor link).
+* **Click a class**: neighbours stay, the rest fades; the details panel summarizes fields, methods and relations in
+  collapsible sections. Methods are open by default; their source loads on demand. Relation sections show call sites,
+  while method and field usage sections show what each member calls, creates, reads or writes.
 * **Click a method row**: its relations and its source. Click an arrow: the association or call sites behind it.
+* **Source preview** includes Python syntax highlighting and line numbers, with a **Copy source** action.
 * **Double-click** a class to focus on it and its neighbours.
-* **Search** (`/`) matches class, method and field names. Filters hide agents, the model, other classes or Mesa classes.
+* **Search** (`/`) matches class, method and field names. The **Relations** menu toggles relationship types; **Show** toggles class roles and private methods.
 * **Export SVG** saves the current diagram as a standalone figure (for papers or an ODD document).
 * **Live**: save a file and the diagram updates; changed classes flash. A file with a syntax error is reported in
   the footer while the last good version stays on screen.

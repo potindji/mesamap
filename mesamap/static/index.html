@@ -102,6 +102,35 @@ details.m > summary::-webkit-details-marker { display: none; }
 details.m > summary::before { content: "+"; display: inline-block; width: 1.2em; color: var(--muted); }
 details.m[open] > summary::before { content: "\2212"; }
 .entry { color: var(--agent); font-weight: 600; }
+.class-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.class-title { min-width: 0; }
+.class-title h2 { font-size: 20px; letter-spacing: -.4px; }
+.class-description { color: var(--muted); font-size: 12px; margin: 8px 0 12px; line-height: 1.5; }
+.class-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; margin: 14px 0 18px; }
+.stat-card { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px 8px; min-width: 0; }
+.stat-value { display: block; font-size: 21px; font-weight: 650; line-height: 1.2; font-family: var(--mono); color: var(--ink); }
+.stat-label { display: block; font-size: 10px; color: var(--muted); margin-top: 4px; }
+.panel-section { border-top: 1px solid var(--line); }
+.panel-section:last-child { border-bottom: 1px solid var(--line); }
+.panel-section > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 11px 2px; font-weight: 600; font-size: 12px; }
+.panel-section > summary::-webkit-details-marker { display: none; }
+.section-heading { display: flex; align-items: center; gap: 8px; }
+.section-arrow { color: var(--muted); font-size: 11px; transition: transform .15s ease; }
+.panel-section[open] .section-arrow { transform: rotate(90deg); }
+.section-count { color: var(--muted); font-size: 11px; font-weight: 400; font-family: var(--mono); margin-left: 4px; }
+.section-content { padding: 0 0 12px; }
+.member-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 8px; border: 0; border-radius: 6px; background: transparent; color: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.member-row:hover { background: var(--bg); }
+.member-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.member-name { font-family: var(--mono); font-size: 11.5px; overflow-wrap: anywhere; min-width: 0; }
+.member-meta { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+.member-symbol { width: 7px; height: 7px; border-radius: 2px; background: var(--m-pub); flex-shrink: 0; }
+.member-symbol.private { background: var(--m-priv); }
+.mini-badge { display: inline-flex; align-items: center; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 550; border: 1px solid var(--line); color: var(--muted); }
+.mini-badge.entry { color: var(--ok); border-color: var(--ok); }
+.relation-type { flex-shrink: 0; font-size: 10px; border-radius: 4px; padding: 2px 6px; background: var(--bg); color: var(--muted); }
+.panel-empty { color: var(--muted); font-size: 11px; padding: 8px 4px; }
+@media (prefers-reduced-motion: reduce) { .section-arrow { transition: none; } }
 .rel { margin: 0 0 2px; }
 .rel details > summary { cursor: pointer; color: var(--muted); font-size: 12px; margin-left: 2px; display: inline; }
 .rel ul { margin: 4px 0 6px 14px; padding: 0; list-style: none; font-family: var(--mono); font-size: 12px; }
@@ -531,7 +560,7 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
         if (!edges.length) continue;
         html += `<h4>${labels[k]}</h4><ul class="plain">` + edges.map(d => {
           const o = dir === 'out' ? d.target : d.source;
-          return `<li class="rel"><button class="lnk" data-sel="${esc(o)}">${esc(MEM.label[o] || o)}</button><span class="count">${d.weight > 1 ? '\u00d7' + d.weight : ''}</span>${d.confidence === 'inferred' ? '<span class="inf">inferred</span>' : ''}<details><summary>where</summary>${sitesHtml(d)}</details></li>`;
+          return `<li class="rel"><button class="lnk" data-sel="${esc(o)}">${esc(MEM.label[o] || o)}</button><span class="count">${d.weight > 1 ? '\u00d7' + d.weight : ''}</span><span class="relation-type">${esc(k)}</span>${d.confidence === 'inferred' ? '<span class="inf">inferred</span>' : ''}<details><summary>where</summary>${sitesHtml(d)}</details></li>`;
         }).join('') + '</ul>';
       }
     }
@@ -597,22 +626,82 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
   }
   function classPanel(d) {
     const rk = d.kind === 'external' ? 'external' : (d.role || 'other'), col = `var(--${rk === 'external' ? 'ext' : rk})`;
-    let h = `<div class="ph"><div class="pt"><h2>${esc(d.kind === 'external' ? d.full : d.label)}</h2><span class="badge" style="--c:${col}">${d.abstract ? 'abstract ' : ''}${BADGE[rk]}</span></div>`;
+    const fields = d.fields || [], methods = d.methods || [], bases = d.bases || [];
+    let h = `<div class="class-header"><div class="class-title"><h2>${esc(d.kind === 'external' ? d.full : d.label)}</h2>`;
     if (d.file) h += locLink(d.file, d.line);
-    h += '</div>';
-    if (d.kind === 'external') { $('#panel').innerHTML = h + '<p class="doc">Class from the framework. Your code inherits from it or builds it.</p>' + assocHtml(d.id) + relationsHtml(d.id); return; }
-    if (d.doc) h += `<p class="doc">${esc(d.doc)}</p>`;
-    if (d.kind === 'function') h += section('Signature', null, mono(esc('def ' + d.sig)));
-    if (d.bases && d.bases.length) h += section('Inherits from', d.bases.length, '<ul class="plain">' + d.bases.map(b => b.target ? `<li><button class="lnk" data-sel="${esc(b.target)}">${esc(b.label)}</button></li>` : `<li class="muted">${esc(b.label)}</li>`).join('') + '</ul>');
-    if (d.fields && d.fields.length) h += section('Fields', d.fields.length, '<table class="f">' + d.fields.map(f => `<tr><td>${esc(f.name)}</td><td class="t">${f.type ? esc(f.type) : ''}</td></tr>`).join('') + '</table>');
-    const as = assocHtml(d.id); if (as) h += section('Associations', null, as);
-    if (d.methods && d.methods.length) h += section('Methods', d.methods.length, d.methods.map(m => `<details class="m" data-src="${esc(m.id)}"><summary>${m.entry ? '<span class="entry">\u25B8</span> ' : ''}${esc(m.sig)}</summary>${m.doc ? `<div class="srcmeta">${esc(m.doc)}</div>` : ''}<div class="srcbox"></div></details>`).join(''));
-    const mrel = (d.methods || []).map(m => ({ t: m.sig, html: memberRelHtml(m.id) })).filter(x => x.html);
-    if (mrel.length) h += section('Method relations', mrel.length, mrel.map(x => `<details class="m"><summary>${esc(x.t)}</summary><div class="rel">${x.html}</div></details>`).join(''));
-    const frel = (d.fields || []).map(f => ({ t: f.name + (f.type ? ': ' + f.type : ''), html: memberRelHtml(f.id) })).filter(x => x.html);
-    if (frel.length) h += section('Field usage', frel.length, frel.map(x => `<details class="m"><summary>${esc(x.t)}</summary><div class="rel">${x.html}</div></details>`).join(''));
-    h += section('Relations', null, relationsHtml(d.id));
-    h += section('Source', null, `<details class="m" data-src="${esc(d.id)}"><summary>${d.end_line - d.line + 1} lines</summary><div class="srcbox"></div></details>`);
+    h += `</div><span class="badge" style="--c:${col}">${d.abstract ? 'abstract ' : ''}${esc(BADGE[rk] || d.kind)}</span></div>`;
+    if (d.doc) h += `<p class="class-description">${esc(d.doc)}</p>`;
+    if (d.kind === 'external') {
+      $('#panel').innerHTML = h + '<p class="doc">Class from the framework. Your code inherits from it or builds it.</p>' + assocHtml(d.id) + relationsHtml(d.id);
+      return;
+    }
+
+    const associations = ASSOCS.filter(a => a.src === d.id || a.tgt === d.id);
+    const relationKeys = new Set();
+    GE.filter(e => e.source === d.id || e.target === d.id).forEach(e => {
+      const key = e.kind === 'has'
+        ? `association:${e.source}>${e.target}`
+        : `${e.kind}:${e.source}>${e.target}`;
+      relationKeys.add(key);
+    });
+    associations.forEach(a => relationKeys.add(`association:${a.src}>${a.tgt}`));
+
+    const detailsSection = (title, count, content, open = false) =>
+      `<details class="panel-section"${open ? ' open' : ''}><summary><span class="section-heading">${esc(title)}`
+      + `${count != null ? `<span class="section-count">${count}</span>` : ''}</span><span class="section-arrow">\u203A</span></summary>`
+      + `<div class="section-content">${content}</div></details>`;
+    const empty = '<p class="panel-empty">No items found.</p>';
+
+    h += `<div class="class-stats"><div class="stat-card"><span class="stat-value">${fields.length}</span><span class="stat-label">Fields</span></div>`
+      + `<div class="stat-card"><span class="stat-value">${methods.length}</span><span class="stat-label">Methods</span></div>`
+      + `<div class="stat-card"><span class="stat-value">${relationKeys.size}</span><span class="stat-label">Relations</span></div></div>`;
+    if (d.kind === 'function') h += detailsSection('Signature', null, mono(esc('def ' + d.sig)));
+
+    if (bases.length) {
+      const rows = bases.map(b => `<div class="member-row">${b.target
+        ? `<button class="lnk member-name" data-sel="${esc(b.target)}">${esc(b.label)}</button>`
+        : `<span class="member-name muted">${esc(b.label)}</span>`}<span class="relation-type">Parent</span></div>`).join('');
+      h += detailsSection('Inherits from', bases.length, rows);
+    }
+    if (fields.length) {
+      const rows = fields.map(f => `<button class="member-row" data-sel="${esc(f.id)}"><span class="member-name">${esc(f.name)}</span>`
+        + `<span class="member-meta"><span class="member-name muted">${esc(f.type || '')}</span></span></button>`).join('');
+      h += detailsSection('Fields', fields.length, rows);
+    }
+    if (methods.length) {
+      const rows = methods.map(m => {
+        const badges = [
+          m.entry ? '<span class="mini-badge entry">Entry</span>' : '',
+          m.decorators.includes('staticmethod') ? '<span class="mini-badge">Static</span>' : '',
+          m.decorators.some(x => x.includes('abstractmethod')) ? '<span class="mini-badge">Abstract</span>' : '',
+        ].join('');
+        const visibility = `<span class="member-symbol${m.name.startsWith('_') ? ' private' : ''}" aria-hidden="true"></span>`;
+        return `<details class="m panel-method" data-src="${esc(m.id)}"><summary class="member-row"><span class="member-name">${esc(m.sig)}</span>`
+          + `<span class="member-meta">${visibility}${badges}</span></summary>${m.doc ? `<div class="srcmeta">${esc(m.doc)}</div>` : ''}<div class="srcbox"></div></details>`;
+      }).join('');
+      h += detailsSection('Methods', methods.length, rows, true);
+    }
+
+    const associationContent = assocHtml(d.id);
+    if (associationContent) h += detailsSection('Associations', associations.length, associationContent);
+
+    const methodRelations = methods.map(m => ({ item: m, html: memberRelHtml(m.id) })).filter(x => x.html);
+    if (methodRelations.length) {
+      const rows = methodRelations.map(x => `<details class="m"><summary>${esc(x.item.sig)}</summary><div class="rel">${x.html}</div></details>`).join('');
+      h += detailsSection('Method relations', methodRelations.length, rows);
+    }
+    const fieldRelations = fields.map(f => ({ item: f, html: memberRelHtml(f.id) })).filter(x => x.html);
+    if (fieldRelations.length) {
+      const rows = fieldRelations.map(x => `<details class="m"><summary>${esc(x.item.name + (x.item.type ? ': ' + x.item.type : ''))}</summary><div class="rel">${x.html}</div></details>`).join('');
+      h += detailsSection('Field usage', fieldRelations.length, rows);
+    }
+
+    const relations = relationsHtml(d.id);
+    h += detailsSection('Class relations', relationKeys.size, relations || empty);
+    if (d.file && d.line != null) {
+      const source = `<details class="m" data-src="${esc(d.id)}"><summary>View source (${d.end_line - d.line + 1} lines)</summary><div class="srcbox"></div></details>`;
+      h += detailsSection('Source code', null, source);
+    }
     $('#panel').innerHTML = h;
   }
   $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) go(b.dataset.sel); });
