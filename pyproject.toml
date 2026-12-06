@@ -22,4 +22,4 @@ mesamap = "mesamap.cli:main"
 packages = ["mesamap"]
 
 [tool.setuptools.package-data]
-mesamap = ["static/*"]
+mesamap = ["static/*", "static/fonts/*"]

@@ -6,19 +6,26 @@
 <title>mesamap</title>
 <link rel="icon" href="data:,">
 <style>
+@font-face {
+  font-family: Inter;
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/static/fonts/inter-latin-wght-normal.woff2") format("woff2");
+}
 :root {
   color-scheme: light dark;
-  --bg: #E7ECEE; --bar: #F5F7F8; --panel: #FBFCFC; --surface: #FFFFFF; --stage: #FFFFFF;
-  --ink: #14212A; --ink2: #374852; --muted: #5A6B76; --line: #C7D1D7;
-  --accent: #0F6FD6; --warn: #B3261E; --ok: #1E8A4F;
-  --agent: #B4690E; --model: #2447B8; --other: #566873; --ext: #8393A0;
-  --c-con: #FFFBCF; --s-con: #7B6B1E; --c-abs: #D8DEDB; --s-abs: #4E5B56; --c-ext: #EEF1F3; --s-ext: #7F8E99;
-  --m-pub: #C21F9A; --m-priv: #D58A1A;
-  --e-ink: #17222A; --e-blue: #1B73D1; --e-instantiates: #7A4FB5; --e-calls: #2B7FA3; --e-accesses: #B0455B;
+  --bg: #F7F9FC; --bar: #FFFFFF; --panel: #FFFFFF; --surface: #FFFFFF; --stage: #F7F9FC;
+  --ink: #263445; --ink2: #3D4B5F; --muted: #718096; --line: #E5EAF0;
+  --accent: #356AE6; --warn: #B3261E; --ok: #238255;
+  --agent: #9A5B12; --model: #3457B4; --other: #526274; --ext: #8291A2;
+  --c-con: #FFF8D6; --s-con: #92751A; --c-abs: #E8EDF2; --s-abs: #718096; --c-ext: #F1F4F7; --s-ext: #93A0AF;
+  --m-pub: #A94391; --m-priv: #A96C17;
+  --e-ink: #263445; --e-blue: #356AE6; --e-instantiates: #7851A9; --e-calls: #287A9B; --e-accesses: #A23D58;
   --syntax-keyword: #7C3AED; --syntax-string: #17803D; --syntax-comment: #6B7C85;
   --syntax-number: #B45309; --syntax-builtin: #0369A1; --syntax-operator: #B4452D; --syntax-error: #B3261E;
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
-  --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --sans: Inter, ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root {
@@ -1064,6 +1071,9 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     }
   });
   renderHint();
+  document.fonts.load('600 13px Inter').then(() => {
+    if (G) render();
+  }).catch(error => console.warn('Could not load the bundled Inter font.', error));
   window.__mesamap = { get layout() { return LAY; }, get view() { return view; }, select, render, fit, get nodes() { return NODES; } };
 
   const es = new EventSource('/events');

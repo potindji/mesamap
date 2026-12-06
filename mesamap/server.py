@@ -16,7 +16,8 @@ from .analyzer import Analyzer
 
 STATIC = Path(__file__).parent / "static"
 STATIC_FILES = {"index.html": "text/html; charset=utf-8",
-                "layout.js": "application/javascript"}
+                "layout.js": "application/javascript",
+                "fonts/inter-latin-wght-normal.woff2": "font/woff2"}
 BUILTIN_NAMES = frozenset(dir(builtins))
 
 

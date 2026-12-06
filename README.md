@@ -33,7 +33,7 @@ Drawn the way a UML tool draws it:
 ## Navigating
 
 * Scroll to zoom, drag to pan, **Fit** to see everything.
-* **Soft light** switches to a muted, ISE-inspired light palette; turn it off to follow your system appearance. The choice is remembered.
+* **Soft light** switches to a muted, ISE-inspired light palette; turn it off to follow your system appearance. The default light palette uses Inter and a slate-and-blue color scheme. The choice is remembered.
 * **Minimap** shows the current graph and viewport; click or drag in it to navigate, or focus it and use arrow keys. Minimize it with the minus button.
 * Drag the divider beside the details panel to resize it; focus the divider and use arrow keys to adjust it precisely.
 * **Click a class**: neighbours stay, the rest fades; the details panel summarizes fields, methods and relations in
@@ -83,5 +83,7 @@ Virtual environments are skipped automatically (by `pyvenv.cfg`/`conda-meta`); u
   dependencies; tested with `node tests/layout.test.js`.
 * `mesamap/static/index.html`: the SVG renderer, side panel and live updates.
 * `mesamap/server.py`: tiny HTTP server with a file watcher and server-sent events.
+
+Inter is bundled locally under the SIL Open Font License, so the browser UI does not need an external font service.
 
 Python 3.9+. Tests: `uv run pytest tests` and `node tests/layout.test.js`.
