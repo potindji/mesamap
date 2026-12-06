@@ -736,10 +736,11 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     return html;
   }
   function renderHint() {
-    $('#panel').innerHTML = `<div class="hint"><h2>Select something</h2>
-      <p>Click a class for its fields, methods, associations and source. Click a method row for what it calls, creates and touches. Double-click a class to focus on its neighbours.</p>
-      <p>Boxes list methods only; fields live in the panel and show up as <em>associations</em> when their type is another class: role name and multiplicity at the arrow end, a diamond for composition. Blue lines and tags mark relations found by a heuristic, such as <code>self.model</code> pointing at the only Model class, or a diamond guessed from \u201ccreated in <code>__init__</code>\u201d.</p>
-      <p>Scroll to zoom, drag to pan, <code>/</code> to search. The diagram updates when you save a file. <em>Export SVG</em> saves a figure.</p></div>`;
+    $('#panel').innerHTML = `<div class="hint"><h2>Explore the diagram</h2>
+      <p><strong>Select a class</strong> to inspect its fields, methods, associations, relations and source. Use its quick actions to focus on it, show its neighbours, hide it, copy its name or open its source.</p>
+      <p><strong>Select a method or field</strong> in the panel to view its details and usages. Select an association or relation arrow to inspect connected classes and source locations.</p>
+      <p><strong>Navigate and filter:</strong> search by name or press <code>/</code>; use the <em>Relations</em> and <em>Show</em> menus to filter the diagram. Scroll to zoom, drag to pan, or use <em>Fit</em> and the minimap. Drag the divider to resize this panel.</p>
+      <p><strong>More options:</strong> double-click a class to focus on it and nearby classes. The diagram updates when you save a file; <em>Export SVG</em> downloads the current view.</p></div>`;
   }
   function showPanel(id) {
     if (!id) return renderHint();
