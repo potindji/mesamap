@@ -53,11 +53,15 @@ input[type=search] { width: 260px; max-width: 100%; padding: 5px 10px; border-ra
 #focus-pill { display: none; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--accent); color: #fff; }
 #focus-pill button { background: rgba(255,255,255,.22); border: 0; border-radius: 999px; color: #fff; padding: 2px 10px; cursor: pointer; }
 
-main { display: grid; grid-template-columns: 1fr 390px; min-height: 0; }
+main { display: grid; grid-template-columns: minmax(0, 1fr) 10px minmax(260px, var(--panel-width, 390px)); min-height: 0; }
 #stage { min-width: 0; min-height: 0; position: relative; background: var(--stage); overflow: hidden; }
 #svg { width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; user-select: none; }
 #svg.panning { cursor: grabbing; }
 #empty { position: absolute; inset: 0; display: none; place-items: center; color: var(--muted); text-align: center; padding: 30px; pointer-events: none; }
+#splitter { position: relative; cursor: col-resize; touch-action: none; outline: none; }
+#splitter::before { content: ""; position: absolute; inset: 0 4px; background: var(--line); }
+#splitter:hover::before, #splitter:focus-visible::before { background: var(--accent); }
+body.resizing, body.resizing * { cursor: col-resize !important; user-select: none !important; }
 aside { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 16px 18px 40px; }
 aside h2 { margin: 0; font-size: 19px; line-height: 1.2; word-break: break-word; }
 aside h3 { margin: 20px 0 6px; font-size: 12.5px; font-weight: 650; color: var(--muted); display: flex; gap: 6px; align-items: baseline; }
@@ -103,7 +107,10 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
 .err { color: var(--warn); font-family: var(--mono); }
 
 @media (max-width: 860px) {
-  main { grid-template-columns: 1fr; grid-template-rows: 1fr 42vh; }
+  main { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) 10px minmax(180px, var(--panel-height, 42vh)); }
+  #splitter { cursor: row-resize; }
+  #splitter::before { inset: 4px 0; }
+  body.resizing, body.resizing * { cursor: row-resize !important; }
   aside { border-left: 0; border-top: 1px solid var(--line); }
   input[type=search] { width: 100%; }
 }
@@ -141,6 +148,8 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     </svg>
     <div id="empty"><div><strong>Nothing to draw.</strong><br>No Python classes found, or every class is filtered out.</div></div>
   </div>
+  <div id="splitter" role="separator" aria-label="Resize class details panel" aria-controls="panel"
+       aria-orientation="vertical" aria-valuemin="260" aria-valuenow="390" tabindex="0"></div>
   <aside id="panel" aria-live="polite"></aside>
 </main>
 <footer>
@@ -637,7 +646,65 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     if (e.key === 'Escape') { e.target.value = ''; applySearch(); e.target.blur(); }
   });
   $('#fit').onclick = fit; $('#export').onclick = exportSvg; $('#unfocus').onclick = unfocus;
-  addEventListener('resize', () => { if (LAY) applyView(); });
+  const splitter = $('#splitter'), main = $('main');
+  const mobileLayout = matchMedia('(max-width: 860px)');
+  let panelWidth = 390, panelHeight = Math.round(innerHeight * 0.42);
+  const panelBounds = vertical => {
+    const r = main.getBoundingClientRect(), min = vertical ? 260 : 180;
+    return { min, max: Math.max(min, Math.floor(vertical ? r.width - 280 : r.height - 160)) };
+  };
+  function setPanelSize(size, vertical = !mobileLayout.matches) {
+    const { min, max } = panelBounds(vertical), value = Math.max(min, Math.min(max, Math.round(size)));
+    if (vertical) { panelWidth = value; main.style.setProperty('--panel-width', `${value}px`); }
+    else { panelHeight = value; main.style.setProperty('--panel-height', `${value}px`); }
+    splitter.setAttribute('aria-orientation', vertical ? 'vertical' : 'horizontal');
+    splitter.setAttribute('aria-valuemin', min);
+    splitter.setAttribute('aria-valuemax', max);
+    splitter.setAttribute('aria-valuenow', value);
+    splitter.setAttribute('aria-valuetext', `${value} pixels`);
+  }
+  setPanelSize(panelWidth, true);
+  setPanelSize(panelHeight, false);
+  setPanelSize(mobileLayout.matches ? panelHeight : panelWidth, !mobileLayout.matches);
+  let splitDrag = null;
+  splitter.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    const r = splitter.getBoundingClientRect(), vertical = !mobileLayout.matches;
+    splitDrag = { vertical, offset: vertical ? e.clientX - r.left : e.clientY - r.top,
+      thickness: vertical ? r.width : r.height };
+    splitter.setPointerCapture(e.pointerId);
+    document.body.classList.add('resizing');
+  });
+  splitter.addEventListener('pointermove', e => {
+    if (!splitDrag) return;
+    const r = main.getBoundingClientRect();
+    setPanelSize(splitDrag.vertical
+      ? r.right - e.clientX + splitDrag.offset - splitDrag.thickness
+      : r.bottom - e.clientY + splitDrag.offset - splitDrag.thickness, splitDrag.vertical);
+  });
+  const endSplitDrag = () => { splitDrag = null; document.body.classList.remove('resizing'); };
+  splitter.addEventListener('pointerup', endSplitDrag);
+  splitter.addEventListener('pointercancel', endSplitDrag);
+  splitter.addEventListener('lostpointercapture', endSplitDrag);
+  splitter.addEventListener('keydown', e => {
+    const vertical = !mobileLayout.matches, current = vertical ? panelWidth : panelHeight;
+    const { min, max } = panelBounds(vertical);
+    let next;
+    if (e.key === 'Home') next = min;
+    else if (e.key === 'End') next = max;
+    else if (vertical && e.key === 'ArrowLeft') next = current - 20;
+    else if (vertical && e.key === 'ArrowRight') next = current + 20;
+    else if (!vertical && e.key === 'ArrowUp') next = current - 20;
+    else if (!vertical && e.key === 'ArrowDown') next = current + 20;
+    else return;
+    e.preventDefault();
+    setPanelSize(next, vertical);
+  });
+  addEventListener('resize', () => {
+    setPanelSize(mobileLayout.matches ? panelHeight : panelWidth, !mobileLayout.matches);
+    if (LAY) applyView();
+  });
   addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
     else if (e.key === 'Escape' && document.activeElement === document.body) { unfocus(); clearSelection(); }

@@ -33,6 +33,7 @@ Drawn the way a UML tool draws it:
 ## Navigating
 
 * Scroll to zoom, drag to pan, **Fit** to see everything.
+* Drag the divider beside the details panel to resize it; focus the divider and use arrow keys to adjust it precisely.
 * **Click a class**: neighbours stay, the rest fades; the panel shows its fields, associations, methods, and for
   every method and field what it calls, creates, reads or writes ("where" lists each call site with an editor link).
 * **Click a method row**: its relations and its source. Click an arrow: the association or call sites behind it.
