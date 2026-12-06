@@ -15,6 +15,8 @@
   --c-con: #FFFBCF; --s-con: #7B6B1E; --c-abs: #D8DEDB; --s-abs: #4E5B56; --c-ext: #EEF1F3; --s-ext: #7F8E99;
   --m-pub: #C21F9A; --m-priv: #D58A1A;
   --e-ink: #17222A; --e-blue: #1B73D1; --e-instantiates: #7A4FB5; --e-calls: #2B7FA3; --e-accesses: #B0455B;
+  --syntax-keyword: #7C3AED; --syntax-string: #17803D; --syntax-comment: #6B7C85;
+  --syntax-number: #B45309; --syntax-builtin: #0369A1; --syntax-operator: #B4452D; --syntax-error: #B3261E;
   --mono: ui-monospace, "JetBrains Mono", "SF Mono", Menlo, Consolas, monospace;
   --sans: ui-sans-serif, system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
@@ -27,6 +29,8 @@
     --c-con: #3A3621; --s-con: #CBB254; --c-abs: #27342F; --s-abs: #85978F; --c-ext: #17252D; --s-ext: #6E808C;
     --m-pub: #F06EDC; --m-priv: #F0B54A;
     --e-ink: #D6E1E7; --e-blue: #6AB0FF; --e-instantiates: #B592F0; --e-calls: #6CB8DA; --e-accesses: #E58AA0;
+    --syntax-keyword: #C4A7FF; --syntax-string: #8BD49C; --syntax-comment: #8DA0AC;
+    --syntax-number: #F1BD76; --syntax-builtin: #80CFFF; --syntax-operator: #FFA88B; --syntax-error: #FF8A80;
   }
 }
 * { box-sizing: border-box; }
@@ -49,7 +53,14 @@ input[type=search] { width: 260px; max-width: 100%; padding: 5px 10px; border-ra
 .chip .sw { width: 18px; height: 0; border-top: 2px solid var(--c); }
 .chip .sw.dash { border-top-style: dashed; } .chip .sw.dot { border-top-style: dotted; }
 .chip .box { width: 10px; height: 10px; border-radius: 2px; border: 2px solid var(--c); }
-.divider { width: 1px; align-self: stretch; background: var(--line); margin: 0 6px; }
+.filter-menu { position: relative; }
+.filter-menu > summary { list-style: none; cursor: pointer; }
+.filter-menu > summary::-webkit-details-marker { display: none; }
+.filter-menu > summary::after { content: "\25BE"; margin-left: 8px; font-size: 10px; }
+.filter-menu[open] > summary::after { content: "\25B4"; }
+.filter-options { position: absolute; z-index: 20; top: calc(100% + 5px); left: 0; display: grid; gap: 4px; width: max-content; min-width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.filter-option-list { display: grid; gap: 4px; }
+.filter-options .chip { width: 100%; justify-content: flex-start; border-radius: 6px; white-space: nowrap; }
 #focus-pill { display: none; align-items: center; gap: 8px; padding: 3px 4px 3px 12px; border-radius: 999px; background: var(--accent); color: #fff; }
 #focus-pill button { background: rgba(255,255,255,.22); border: 0; border-radius: 999px; color: #fff; padding: 2px 10px; cursor: pointer; }
 
@@ -99,6 +110,18 @@ details.m[open] > summary::before { content: "\2212"; }
 .inf { color: var(--warn); font-size: 11.5px; margin-left: 6px; border: 1px solid currentColor; border-radius: 999px; padding: 0 6px; }
 .code { margin: 6px 0 10px; padding: 8px 10px; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow: auto; font: 12px/1.5 var(--mono); max-height: 420px; white-space: pre; }
 .code .ln { display: inline-block; width: 3.4em; color: var(--muted); user-select: none; text-align: right; padding-right: 1em; }
+.source-line { display: block; min-height: 1.5em; }
+.src-text { white-space: pre; }
+.tok-keyword { color: var(--syntax-keyword); font-weight: 600; }
+.tok-string { color: var(--syntax-string); }
+.tok-comment { color: var(--syntax-comment); font-style: italic; }
+.tok-number { color: var(--syntax-number); }
+.tok-builtin { color: var(--syntax-builtin); }
+.tok-operator { color: var(--syntax-operator); }
+.tok-error { color: var(--syntax-error); text-decoration: underline wavy; }
+.src-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.src-toolbar .copy-source { margin-left: auto; }
+.copy-status { color: var(--muted); font-size: 12px; }
 .srcmeta { font-size: 12px; color: var(--muted); }
 
 footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; color: var(--muted); font-size: 12px; }
@@ -129,13 +152,17 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     <button class="btn" id="export" title="Download the diagram as an SVG figure">Export SVG</button>
   </div>
   <div class="row" id="filters" role="group" aria-label="Filters">
-    <span class="group-label">Relations</span>
-    <span class="row" id="rel-chips"></span>
-    <span class="divider"></span>
-    <span class="group-label">Show</span>
-    <span class="row" id="role-chips"></span>
-    <span class="divider"></span>
-    <button class="chip" id="priv-chip" aria-pressed="false" style="--c:var(--muted)" title="Also list private methods (_name) and dunder methods other than __init__"><span class="box"></span>Private methods</button>
+    <details class="filter-menu">
+      <summary class="btn">Relations</summary>
+      <div class="filter-options" id="rel-chips" role="group" aria-label="Relation options"></div>
+    </details>
+    <details class="filter-menu">
+      <summary class="btn">Show</summary>
+      <div class="filter-options" role="group" aria-label="Display options">
+        <div class="filter-option-list" id="role-chips"></div>
+        <button class="chip" id="priv-chip" aria-pressed="false" style="--c:var(--muted)" title="Also list private methods (_name) and dunder methods other than __init__"><span class="box"></span>Private methods</button>
+      </div>
+    </details>
     <span class="spacer"></span>
     <span id="focus-pill"><span id="focus-text"></span><button id="unfocus">Show all</button></span>
   </div>
@@ -589,13 +616,44 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     $('#panel').innerHTML = h;
   }
   $('#panel').addEventListener('click', e => { const b = e.target.closest('[data-sel]'); if (b) go(b.dataset.sel); });
+  $('#panel').addEventListener('click', async e => {
+    const button = e.target.closest('.copy-source'); if (!button) return;
+    const srcbox = button.closest('.srcbox'), pre = $('.code', srcbox), status = $('.copy-status', srcbox);
+    try {
+      await navigator.clipboard.writeText(pre.dataset.source);
+      status.textContent = 'Copied source to clipboard.';
+    } catch {
+      status.textContent = 'Clipboard access failed. Open the source in your editor to copy it.';
+    }
+  });
+  const TOKEN_KINDS = new Set(['keyword', 'string', 'comment', 'number', 'builtin', 'operator', 'error']);
+  function sourceLineHtml(line, spans) {
+    let col = 0, html = '';
+    (spans || []).forEach(t => {
+      const start = Math.max(col, Math.min(line.length, t.start));
+      const end = Math.max(start, Math.min(line.length, t.end));
+      if (start > col) html += esc(line.slice(col, start));
+      const kind = TOKEN_KINDS.has(t.kind) ? t.kind : '';
+      const text = esc(line.slice(start, end));
+      html += kind ? `<span class="tok-${kind}">${text}</span>` : text;
+      col = end;
+    });
+    return html + esc(line.slice(col));
+  }
   $('#panel').addEventListener('toggle', async e => {
     const det = e.target; if (!det.open || !det.dataset || !det.dataset.src || det.dataset.loaded) return;
     det.dataset.loaded = '1'; const box = $('.srcbox', det);
     try {
       const r = await fetch('/api/source?id=' + encodeURIComponent(det.dataset.src)); if (!r.ok) throw new Error(r.status);
       const s = await r.json(), lines = s.code.split('\n');
-      box.innerHTML = `<div class="srcmeta">${locLink(s.file, s.start)}</div><pre class="code">` + lines.map((l, i) => `<span class="ln">${s.start + i}</span>${esc(l)}`).join('\n') + '</pre>';
+      box.innerHTML = `<div class="src-toolbar"><div class="srcmeta">${locLink(s.file, s.start)}</div>`
+        + '<button type="button" class="btn copy-source" aria-label="Copy source code">Copy source</button>'
+        + '<span class="copy-status" aria-live="polite"></span></div><pre class="code"></pre>';
+      const pre = $('.code', box);
+      pre.dataset.source = s.code;
+      pre.innerHTML = lines.map((line, i) => `<span class="source-line"><span class="ln" aria-hidden="true">${s.start + i}</span>`
+        + `<span class="src-text">${sourceLineHtml(line, s.highlights[i])}</span></span>`).join('');
+      if (s.highlight_incomplete) $('.copy-status', box).textContent = 'Highlighting may be incomplete for invalid Python syntax.';
     } catch (err) { box.innerHTML = '<p class="muted">Source is not available.</p>'; }
   }, true);
 
@@ -639,6 +697,11 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     const on = c.getAttribute('aria-pressed') !== 'true'; c.setAttribute('aria-pressed', on);
     if (c.id === 'priv-chip') showPrivate = on; else if (c.dataset.rel) relOn[c.dataset.rel] = on; else roleOn[c.dataset.role] = on;
     render({ fit: true });
+  });
+  document.addEventListener('click', e => {
+    document.querySelectorAll('.filter-menu[open]').forEach(menu => {
+      if (!menu.contains(e.target)) menu.open = false;
+    });
   });
   $('#q').addEventListener('input', applySearch);
   $('#q').addEventListener('keydown', e => {
@@ -707,7 +770,11 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
   });
   addEventListener('keydown', e => {
     if (e.key === '/' && document.activeElement !== $('#q')) { e.preventDefault(); $('#q').focus(); }
-    else if (e.key === 'Escape' && document.activeElement === document.body) { unfocus(); clearSelection(); }
+    else if (e.key === 'Escape') {
+      const menu = $('.filter-menu[open]');
+      if (menu) { menu.open = false; $('summary', menu).focus(); }
+      else if (document.activeElement === document.body) { unfocus(); clearSelection(); }
+    }
   });
   renderHint();
   window.__mesamap = { get layout() { return LAY; }, get view() { return view; }, select, render, fit, get nodes() { return NODES; } };
