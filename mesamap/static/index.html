@@ -86,6 +86,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr) 10px minmax(260px, v
 #minimap-label { position: absolute; z-index: 1; top: 5px; left: 8px; color: var(--muted); font-size: 10px; font-weight: 600; pointer-events: none; }
 #mini-svg { display: block; width: 100%; height: 100%; cursor: crosshair; touch-action: none; }
 #mini-svg:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#mini-edges, #mini-nodes { pointer-events: none; }
 .mini-edge { fill: none; stroke: var(--muted); stroke-width: 1; opacity: .35; vector-effect: non-scaling-stroke; }
 .mini-node { stroke: var(--ink); stroke-width: 1; opacity: .9; vector-effect: non-scaling-stroke; }
 .mini-node.agent { fill: var(--agent); } .mini-node.model { fill: var(--model); }
@@ -230,7 +231,7 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     <div id="empty"><div><strong>Nothing to draw.</strong><br>No Python classes found, or every class is filtered out.</div></div>
     <div id="minimap" hidden>
       <span id="minimap-label">Overview</span>
-      <svg id="mini-svg" role="img" aria-label="Graph overview; click or drag to pan the diagram" tabindex="0" preserveAspectRatio="xMidYMid meet">
+      <svg id="mini-svg" role="img" aria-label="Graph overview; click or drag to pan, or use arrow keys when focused" tabindex="0" preserveAspectRatio="xMidYMid meet">
         <g id="mini-edges"></g>
         <g id="mini-nodes"></g>
         <rect id="mini-viewport"></rect>
@@ -470,15 +471,47 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     $('#g-edges').innerHTML = VEDGES.map(e => edgeSvg(e, LAY.edges[e.id].points)).join('');
     $('#g-labels').innerHTML = labelsSvg();
     $('#empty').style.display = vis.ids.length ? 'none' : 'grid';
+    updateMinimap();
     applyHighlights();
     if (opts.fit) fit();
   }
 
   // ---------------- pan and zoom ----------------
   const svg = $('#svg');
+  const miniSvg = $('#mini-svg'), minimap = $('#minimap');
+  const miniViewport = $('#mini-viewport');
+  function updateMiniViewport() {
+    if (!LAY || !LAY.width || !view.k) return;
+    miniViewport.setAttribute('x', -view.x / view.k);
+    miniViewport.setAttribute('y', -view.y / view.k);
+    miniViewport.setAttribute('width', svg.clientWidth / view.k);
+    miniViewport.setAttribute('height', svg.clientHeight / view.k);
+  }
+  function updateMinimap() {
+    if (!LAY || !LAY.width || !LAY.height || !Object.keys(LAY.nodes).length) {
+      minimap.hidden = true;
+      return;
+    }
+    minimap.hidden = false;
+    miniSvg.setAttribute('viewBox', `0 0 ${LAY.width} ${LAY.height}`);
+    $('#mini-edges').innerHTML = VEDGES.map(e => {
+      const route = LAY.edges[e.id];
+      if (!route) return '';
+      const path = route.points.map(p => `${r1(p.x)} ${r1(p.y)}`).join('L');
+      return `<path class="mini-edge" d="M${path}"/>`;
+    }).join('');
+    $('#mini-nodes').innerHTML = Object.entries(LAY.nodes).map(([id, n]) => {
+      const data = NODES.get(id), role = data.kind === 'external' ? 'external' : data.role || 'other';
+      const safeRole = ['agent', 'model', 'external'].includes(role) ? role : 'other';
+      return `<rect class="mini-node ${safeRole}" x="${r1(n.x)}" y="${r1(n.y)}" width="${r1(n.w)}" height="${r1(n.h)}" rx="2"/>`;
+    }).join('');
+    $('#minimap-label').textContent = `Overview \u00b7 ${Object.keys(LAY.nodes).length} classes`;
+    updateMiniViewport();
+  }
   function applyView() {
     $('#vp').setAttribute('transform', `translate(${r1(view.x)} ${r1(view.y)}) scale(${view.k})`);
     svg.classList.toggle('far', view.k < 0.42);
+    updateMiniViewport();
   }
   function fit() {
     if (!LAY || !LAY.width) return;
@@ -510,6 +543,43 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
   });
   const endDrag = () => { drag = null; svg.classList.remove('panning'); };
   svg.addEventListener('pointerup', endDrag); svg.addEventListener('pointercancel', endDrag);
+  function overviewPoint(e) {
+    const matrix = miniSvg.getScreenCTM();
+    if (!matrix) return null;
+    const point = miniSvg.createSVGPoint();
+    point.x = e.clientX; point.y = e.clientY;
+    return point.matrixTransform(matrix.inverse());
+  }
+  function panToOverview(e) {
+    const point = overviewPoint(e);
+    if (!point) return;
+    view.x = svg.clientWidth / 2 - point.x * view.k;
+    view.y = svg.clientHeight / 2 - point.y * view.k;
+    applyView();
+  }
+  let minimapDrag = false;
+  miniSvg.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    minimapDrag = true;
+    miniSvg.setPointerCapture(e.pointerId);
+    panToOverview(e);
+  });
+  miniSvg.addEventListener('pointermove', e => { if (minimapDrag) panToOverview(e); });
+  const endMinimapDrag = () => { minimapDrag = false; };
+  miniSvg.addEventListener('pointerup', endMinimapDrag);
+  miniSvg.addEventListener('pointercancel', endMinimapDrag);
+  miniSvg.addEventListener('lostpointercapture', endMinimapDrag);
+  miniSvg.addEventListener('keydown', e => {
+    const step = e.shiftKey ? 100 : 40;
+    if (e.key === 'ArrowLeft') view.x += step;
+    else if (e.key === 'ArrowRight') view.x -= step;
+    else if (e.key === 'ArrowUp') view.y += step;
+    else if (e.key === 'ArrowDown') view.y -= step;
+    else return;
+    e.preventDefault();
+    applyView();
+  });
   svg.addEventListener('click', e => {
     if (moved) { moved = false; return; }
     const row = e.target.closest('.mrow'), box = e.target.closest('.cls'), edge = e.target.closest('.edge');
@@ -867,6 +937,7 @@ footer { background: var(--bar); border-top: 1px solid var(--line); padding: 6px
     splitter.setAttribute('aria-valuemax', max);
     splitter.setAttribute('aria-valuenow', value);
     splitter.setAttribute('aria-valuetext', `${value} pixels`);
+    updateMiniViewport();
   }
   setPanelSize(panelWidth, true);
   setPanelSize(panelHeight, false);
